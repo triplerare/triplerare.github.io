@@ -455,6 +455,7 @@ img{max-width:100%}
 /* ---- legend + toolbar ---- */
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:6px;font-size:12px;color:var(--text-3)}
 .legend .lg-grp{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:8px 16px}
+.legend .lg-grp[hidden],#main-table [hidden]{display:none!important}
 .legend .lg{display:inline-flex;align-items:center;gap:7px}
 .legend .lg-title{font-size:10.5px;font-weight:700;font-stretch:112%;letter-spacing:.14em;text-transform:uppercase}
 .legend .mono{color:var(--text-2);font-size:12px}
@@ -736,9 +737,9 @@ tbody tr.set-divider:first-child td{border-top:0}
   .td-name{grid-area:name;font-size:15px;line-height:1.3;padding-right:12px!important}
   .td-price{grid-area:price;width:auto;align-self:start;font-size:15px}
   .td-num{grid-area:num;width:auto;margin-top:5px}
-  .td-num.no-num{visibility:hidden}
+  .td-num.no-num{display:none}
   .td-qty{grid-area:qty;width:auto;margin-top:5px;font-size:12.5px}
-  .td-qty span::before{content:"Max ";color:var(--text-3);font-weight:400}
+  .td-qty span::before{content:"Qty ";color:var(--text-3);font-weight:400}
   .td-add{grid-area:add;width:auto;margin-top:12px}
   .add-row{justify-content:stretch}
   .qty-input{width:64px;height:42px;font-size:15px}
@@ -1726,8 +1727,8 @@ html.lb-open{overflow:hidden}
     <div id="top-sets-banner" style="display:none"></div>
 
     <div class="legend" aria-label="Legend">
-      <span class="lg-grp">
-        <span class="lg"><span class="lg-title">Max qty</span></span>
+      <span class="lg-grp" id="lg-qty" hidden>
+        <span class="lg"><span class="lg-title">Qty</span></span>
         <span class="lg lg-lo"><svg class="rar" aria-hidden="true"><use href="#r-dot"/></svg><span class="mono">1&ndash;4</span></span>
         <span class="lg lg-mid"><svg class="rar" aria-hidden="true"><use href="#r-diamond"/></svg><span class="mono">5&ndash;9</span></span>
         <span class="lg lg-hi"><svg class="rar" aria-hidden="true"><use href="#r-star"/></svg><span class="mono">10+</span></span>
@@ -1747,7 +1748,6 @@ html.lb-open{overflow:hidden}
         <option value="price-desc" selected>Sort: Price, high to low</option>
         <option value="set-num">Sort: Set &amp; number</option>
         <option value="price-asc">Sort: Price, low to high</option>
-        <option value="qty-desc">Sort: Max qty, high to low</option>
         <option value="name-asc">Sort: Name, A to Z</option>
       </select>
       <button type="button" class="img-toggle" id="img-toggle" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span id="img-toggle-t">Show images</span></button>
@@ -1790,7 +1790,7 @@ html.lb-open{overflow:hidden}
       </div>
     </section>
 
-    <div class="notice full-note" id="full-note" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Full buylist unlocked.</b> Showing every Pok&eacute;mon card we buy, from $0.75 up.</span><button type="button" class="full-lock" onclick="lockFull()">Lock</button></div>
+    <div class="notice full-note" id="full-note" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Full buylist unlocked.</b> Showing quantities, and every Pok&eacute;mon card we buy from $0.75 up.</span><button type="button" class="full-lock" onclick="lockFull()">Lock</button></div>
 
     <div class="set-chip" id="set-chip" role="status" hidden>
       <span class="set-chip-dot" aria-hidden="true"></span>
@@ -1807,7 +1807,7 @@ html.lb-open{overflow:hidden}
             <th data-col="num" onclick="cycleSortCol('num')">Number<span class="arr"></span></th>
             <th data-col="name" onclick="cycleSortCol('name')">Card name<span class="arr"></span></th>
             <th class="right" data-col="price" onclick="cycleSortCol('price')">Market price<span class="arr"></span></th>
-            <th class="right" data-col="qty" onclick="cycleSortCol('qty')">Max qty<span class="arr"></span></th>
+            <th class="right" data-col="qty" hidden onclick="cycleSortCol('qty')">Qty<span class="arr"></span></th>
             <th class="center">Add to list</th>
           </tr>
         </thead>
@@ -2103,7 +2103,7 @@ function renderTopSets(topSets) {
       <span class="ts-rank">${String(i + 1).padStart(2, '0')}</span>
       <span class="ts-body">
         <span class="ts-name">${esc(s.name)}</span>
-        <span class="ts-meta">${s.cardCount} cards &nbsp;&middot;&nbsp; <b>${s.totalQty} total qty wanted</b></span>
+        <span class="ts-meta">${s.cardCount} cards${FULL_MODE ? ` &nbsp;&middot;&nbsp; <b>${s.totalQty} total qty wanted</b>` : ''}</span>
       </span>
       <span class="ts-go" aria-hidden="true"><span class="ts-go-off">Tap to filter</span><span class="ts-go-on"><svg class="ic"><use href="#i-check"/></svg>Filtering</span></span>
     </button>`;
@@ -2293,6 +2293,21 @@ function updateFullUI() {
   const note = document.getElementById('full-note'), lk = document.getElementById('staff-lock');
   if (note) note.hidden = !FULL_MODE;
   if (lk) { lk.classList.toggle('on', FULL_MODE); lk.setAttribute('aria-label', FULL_MODE ? 'Lock full buylist' : 'Staff access'); lk.title = FULL_MODE ? 'Lock full buylist' : ''; }
+  syncQtyUI();
+}
+// Quantities are only for the unlocked view. On the public list nothing about them is on the page: no column, legend or sort option.
+function syncQtyUI() {
+  const on = FULL_MODE;
+  const th = document.querySelector('#main-table thead th[data-col="qty"]'); if (th) th.hidden = !on;
+  const lg = document.getElementById('lg-qty'); if (lg) lg.hidden = !on;
+  const sel = document.getElementById('sort-select'), has = sel.querySelector('option[value="qty-desc"]');
+  if (on && !has) {
+    const o = document.createElement('option'); o.value = 'qty-desc'; o.textContent = 'Sort: Qty, high to low';
+    sel.insertBefore(o, sel.querySelector('option[value="name-asc"]'));
+  } else if (!on && has) {
+    if (sel.value === 'qty-desc') sel.value = 'price-desc';
+    has.remove();
+  }
 }
 let _lockReturn = null;
 function staffLockClick() { if (FULL_MODE) lockFull(); else openUnlock(); }
@@ -2335,11 +2350,12 @@ function recFromRow(row) {
   const qty   = parseInt(row['Wanted Qty'] || row['Max Qty'] || '0') || 0;
   const tcg   = TCG_MAP[row['Category'] || ''];
   if (!name || !tcg) return null;
-  if (FULL_MODE && tcg === 'pokemon') {
-    if (price < 0.75) return null;                  // unlocked: every Pokemon card in the full list, $0.75 and up
+  if (FULL_MODE) {
+    // unlocked: market price is the only rule (Pokemon $0.75 and up, other games $1 and up). Quantity never removes a card.
+    if (price < (tcg === 'pokemon' ? 0.75 : 1.0)) return null;
   } else {
     if (price < (tcg === 'pokemon' ? 3.0 : 1.0)) return null;   // public: Pokemon $3+, other games $1+
-    if (price < 20.0 && qty <= 3) return null;
+    if (price < 20.0 && qty <= 3) return null;                   // public: cheap cards with a small quantity stay off the list
   }
   const { cardName, cardNum, setName } = parseName(name);
   const img = safeCardImg(row['Image'] || row['Image URL'] || row['Image Link'] || row['Image Url'] || '');
@@ -2552,10 +2568,10 @@ function renderTable(rows, sk) {
       <td class="td-num${r.num?'':' no-num'}">${esc(r.num)||'-'}</td>
       <td class="td-name">${window.cardNameHTML ? cardNameHTML(r, idx) : esc(r.name)}</td>
       <td class="td-price${pt}">${ps}</td>
-      <td class="td-qty q-${tier}"><svg class="rar" aria-hidden="true"><use href="#r-${shape}"/></svg><span>${r.qty||'-'}</span></td>
+      ${FULL_MODE ? `<td class="td-qty q-${tier}"><svg class="rar" aria-hidden="true"><use href="#r-${shape}"/></svg><span>${r.qty||'-'}</span></td>` : ''}
       <td class="td-add">
         <div class="add-row">
-          <input class="qty-input" type="number" min="1" max="${r.qty||99}" value="1" inputmode="numeric" aria-label="Quantity to sell">
+          <input class="qty-input" type="number" min="1" max="${MAX_ADD}" value="1" inputmode="numeric" aria-label="Quantity to sell">
           <button class="add-btn" data-idx="${idx}" onclick="addToCartByIdx(this)">Add</button>
         </div>
       </td>
@@ -2566,13 +2582,14 @@ function renderTable(rows, sk) {
 
 // --- CART ------------------------------------
 function cartKey(r) { return r.name+'||'+r.set+'||'+r.num; }
+const MAX_ADD = 999;   // there is no per-card maximum from the buylist any more; this is only a sanity ceiling
 
 function showMaxAlert(btn, max) {
   const existing = btn.parentNode.querySelector('.max-alert');
   if (existing) existing.remove();
   const a = document.createElement('div');
   a.className = 'max-alert';
-  a.textContent = `Max qty is ${max}`;
+  a.textContent = `Up to ${max} per card`;
   btn.parentNode.appendChild(a);
   clearTimeout(btn._alertTimer);
   btn._alertTimer = setTimeout(() => a.remove(), 2000);
@@ -2589,7 +2606,7 @@ function addToCartByIdx(btn) {
 function addToCart(r, inp, btn) {
   const k = cartKey(r);
   const requested = Math.max(1, parseInt(inp.value)||1);
-  const max = r.qty || 999;
+  const max = MAX_ADD;
   const currentInCart = cart[k] ? cart[k].qty : 0;
 
   if (currentInCart >= max) { showMaxAlert(btn, max); return; }
@@ -2612,7 +2629,7 @@ function removeFromCart(k) { delete cart[k]; renderCart(); }
 
 function changeQty(k, delta) {
   if (!cart[k]) return;
-  cart[k].qty = Math.max(1, Math.min(cart[k].r.qty||999, cart[k].qty + delta));
+  cart[k].qty = Math.max(1, Math.min(MAX_ADD, cart[k].qty + delta));
   renderCart();
 }
 
@@ -3207,7 +3224,7 @@ function chTab(t) {
       ${r.img ? `<img class="ch-img" src="${escAttr(r.img)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="ch-img ch-noimg"></span>'}
       <span class="ch-main"><span class="ch-name"><span class="ch-mark" aria-hidden="true">${mark}</span>${esc(r.name)}</span>
         <span class="ch-sub">${esc(r.set.replace(/\s*\([^)]+\)\s*$/, ''))}${r.num ? ' &middot; ' + esc(r.num) : ''}${r.printing && !/^normal$/i.test(r.printing) ? ' &middot; ' + esc(r.printing) : ''}</span></span>
-      <span class="ch-nums"><b>${money(r.price)}</b><span>${t === 'added' ? 'buying ' + r.qty : 'was ' + r.qty}</span></span>
+      <span class="ch-nums"><b>${money(r.price)}</b>${FULL_MODE ? `<span>${t === 'added' ? 'buying ' + r.qty : 'was ' + r.qty}</span>` : ''}</span>
       ${t === 'added' ? `<button type="button" class="ch-find" onclick="chFind(${i})" aria-label="Find ${escAttr(r.name)} in the list">Find</button>` : ''}
     </li>`).join('') : '<li class="ch-empty">Nothing ' + (t === 'added' ? 'new was added' : 'was removed') + ' since the last buylist.</li>';
 }
