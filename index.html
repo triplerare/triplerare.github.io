@@ -491,6 +491,57 @@ img{max-width:100%}
 #match-count{flex:none;font:500 12px/1 var(--f-mono);color:var(--text-3);white-space:nowrap}
 select option{background:#151516;color:var(--text)}
 
+/* ---- price as a percent of market (sourcing helper) ---- */
+.pct-bar{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel);transition:border-color .2s,background .2s}
+.pct-bar.on{border-color:var(--yellow-b);background:linear-gradient(180deg,var(--yellow-a),var(--panel) 75%)}
+.pct-head{display:flex;align-items:center;gap:8px;padding-right:8px}
+.pct-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 6px 0 14px;color:var(--text-2);font-size:13px;font-weight:600;text-align:left}
+.pct-toggle:hover{color:var(--text)}
+.pct-toggle .ic{flex:none;width:17px;height:17px;color:var(--text-3)}
+.pct-bar.on .pct-toggle .ic:first-child{color:var(--yellow)}
+.pct-toggle b{font:600 13px/1 var(--f-mono);color:var(--text)}
+.pct-bar.on .pct-toggle b{color:var(--yellow)}
+.pct-toggle .pct-chev{margin-left:auto;width:14px;height:14px;opacity:.7;transition:transform .2s}
+.pct-toggle[aria-expanded="true"] .pct-chev{transform:rotate(180deg)}
+.pct-reset{flex:none;height:32px;padding:0 12px;border:1px solid var(--line-3);border-radius:8px;color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}
+.pct-reset:hover{border-color:var(--yellow);color:var(--yellow)}
+.pct-reset[hidden],.pct-body[hidden]{display:none}
+.pct-body{display:grid;gap:12px;padding:2px 14px 14px}
+.pct-row{display:flex;align-items:center;gap:10px}
+.pct-step{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--panel-2);color:var(--text)}
+.pct-step:hover:not(:disabled){border-color:var(--line-3)}
+.pct-step:disabled{opacity:.4;cursor:default}
+.pct-step .ic{width:16px;height:16px}
+#pct-range{flex:1 1 auto;min-width:0;height:44px;margin:0;background:transparent;cursor:pointer;-webkit-appearance:none;appearance:none;--p:1;--fill:calc(14px + (100% - 28px) * var(--p))}
+#pct-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--yellow) var(--fill),var(--line-3) var(--fill))}
+#pct-range::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--yellow);border:4px solid var(--panel);box-shadow:0 0 0 1px var(--yellow)}
+#pct-range::-moz-range-track{height:6px;border-radius:3px;background:var(--line-3)}
+#pct-range::-moz-range-progress{height:6px;border-radius:3px;background:var(--yellow)}
+#pct-range::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--yellow);border:4px solid var(--panel);box-shadow:0 0 0 1px var(--yellow)}
+.pct-num{flex:none;display:flex;align-items:center;gap:5px;color:var(--text-2);font-weight:600}
+#pct-num{width:68px;height:44px;padding:0;text-align:center;font:600 16px/1 var(--f-mono);border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);outline:none;-moz-appearance:textfield;appearance:textfield;transition:border-color .15s}
+#pct-num::-webkit-outer-spin-button,#pct-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#pct-num:hover{border-color:var(--line-3)}
+#pct-num:focus{border-color:var(--yellow)}
+.pct-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pct-chip{flex:1 1 0;min-width:52px;height:40px;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font:600 13px/1 var(--f-mono);text-align:center;transition:border-color .15s,color .15s,background .15s}
+.pct-chip:hover{border-color:var(--line-3);color:var(--text)}
+.pct-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.pct-note{margin:0;font-size:12px;line-height:1.45;color:var(--text-3)}
+@media (max-width:560px){
+  .pct-body{padding:2px 12px 12px}
+  .pct-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"dn num up" "rg rg rg";gap:4px 10px;align-items:center}
+  #pct-down{grid-area:dn}
+  #pct-up{grid-area:up}
+  .pct-num{grid-area:num;justify-content:center;min-width:0}
+  #pct-num{width:min(130px,100%)}
+  #pct-range{grid-area:rg;width:100%}
+  .pct-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .pct-chip{min-width:0;padding:0}
+}
+.td-price .p-main{display:block}
+.td-price .p-ref{display:block;margin-top:5px;font:400 11px/1 var(--f-mono);color:var(--text-3)}
+
 /* ---- table ---- */
 .table-wrap{margin-bottom:8px}
 table{width:100%;border-collapse:separate;border-spacing:0}
@@ -834,7 +885,7 @@ tbody tr.set-divider:first-child td{border-top:0}
 /* ---- graded view: slab rates only ---- */
 .graded-switch{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 20px;padding:14px 16px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);font-size:14px;color:var(--text-2)}
 .graded-mode .graded-switch{display:flex}
-.graded-mode .head-stats,.graded-mode #top-sets-banner,.graded-mode .legend,.graded-mode .toolbar,.graded-mode .table-wrap,
+.graded-mode .head-stats,.graded-mode #top-sets-banner,.graded-mode .pct-bar,.graded-mode .legend,.graded-mode .toolbar,.graded-mode .table-wrap,
 .graded-mode .cart-col,.graded-mode #view-list-btn{display:none!important}
 .n-graded{display:none}
 .graded-mode .n-graded{display:inline}
@@ -1726,6 +1777,30 @@ html.lb-open{overflow:hidden}
 
     <div id="top-sets-banner" style="display:none"></div>
 
+    <section class="pct-bar" id="pct-bar" aria-label="Show prices as a percent of market">
+      <div class="pct-head">
+        <button type="button" class="pct-toggle" id="pct-toggle" aria-expanded="false" aria-controls="pct-body"><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg><span id="pct-sum">Show prices as a % of market</span><svg class="ic pct-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <button type="button" class="pct-reset" id="pct-reset" hidden>Reset</button>
+      </div>
+      <div class="pct-body" id="pct-body" hidden>
+        <div class="pct-row">
+          <button type="button" class="pct-step" id="pct-down" aria-label="1 percent lower"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <input type="range" id="pct-range" min="0" max="100" step="1" value="100" aria-label="Percent of market">
+          <button type="button" class="pct-step" id="pct-up" aria-label="1 percent higher"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <label class="pct-num"><input type="number" id="pct-num" min="0" max="100" step="1" value="100" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-label="Percent of market, type a number"><span aria-hidden="true">%</span></label>
+        </div>
+        <div class="pct-chips" role="group" aria-label="Quick picks">
+          <button type="button" class="pct-chip" data-p="70" aria-pressed="false">70%</button>
+          <button type="button" class="pct-chip" data-p="75" aria-pressed="false">75%</button>
+          <button type="button" class="pct-chip" data-p="80" aria-pressed="false">80%</button>
+          <button type="button" class="pct-chip" data-p="85" aria-pressed="false">85%</button>
+          <button type="button" class="pct-chip" data-p="90" aria-pressed="false">90%</button>
+          <button type="button" class="pct-chip" data-p="100" aria-pressed="true">100%</button>
+        </div>
+        <p class="pct-note" id="pct-note">Move the slider to see every card at a percent of its market price.</p>
+      </div>
+    </section>
+
     <div class="legend" aria-label="Legend">
       <span class="lg-grp" id="lg-qty" hidden>
         <span class="lg"><span class="lg-title">Qty</span></span>
@@ -1806,7 +1881,7 @@ html.lb-open{overflow:hidden}
             <th data-col="set" onclick="cycleSortCol('set')">Set<span class="arr"></span></th>
             <th data-col="num" onclick="cycleSortCol('num')">Number<span class="arr"></span></th>
             <th data-col="name" onclick="cycleSortCol('name')">Card name<span class="arr"></span></th>
-            <th class="right" data-col="price" onclick="cycleSortCol('price')">Market price<span class="arr"></span></th>
+            <th class="right" data-col="price" onclick="cycleSortCol('price')"><span id="th-price-t">Market price</span><span class="arr"></span></th>
             <th class="right" data-col="qty" hidden onclick="cycleSortCol('qty')">Qty<span class="arr"></span></th>
             <th class="center">Add to list</th>
           </tr>
@@ -2559,7 +2634,6 @@ function renderTable(rows, sk) {
     const showSet = !grouped || isFirst;
     const dc = isFirst && grouped ? ' class="set-divider"' : '';
     const pt = r.price>=500 ? ' p-top' : r.price>=100 ? ' p-hi' : '';
-    const ps = r.price>0 ? money(r.price) : '-';
     // rarity marks, like the real cards: dot = 1-4, diamond = 5-9, star = 10+
     const tier = r.qty>=10 ? 'hi' : r.qty>=5 ? 'mid' : 'lo';
     const shape = tier==='hi' ? 'star' : tier==='mid' ? 'diamond' : 'dot';
@@ -2567,7 +2641,7 @@ function renderTable(rows, sk) {
       <td class="td-set${showSet?'':' is-repeat'}"><span class="set-label">${esc(r.set)}</span></td>
       <td class="td-num${r.num?'':' no-num'}">${esc(r.num)||'-'}</td>
       <td class="td-name">${window.cardNameHTML ? cardNameHTML(r, idx) : esc(r.name)}</td>
-      <td class="td-price${pt}">${ps}</td>
+      <td class="td-price${pt}" data-i="${idx}">${priceCellHTML(r)}</td>
       ${FULL_MODE ? `<td class="td-qty q-${tier}"><svg class="rar" aria-hidden="true"><use href="#r-${shape}"/></svg><span>${r.qty||'-'}</span></td>` : ''}
       <td class="td-add">
         <div class="add-row">
@@ -2579,6 +2653,81 @@ function renderTable(rows, sk) {
   });
   document.getElementById('tbody').innerHTML = h;
 }
+
+// --- PERCENT OF MARKET -----------------------
+// Sourcing helper: show every price at a chosen percent of market (the most you can pay a vendor and still profit).
+// Display only. The sell list and its totals always use the full market price.
+let PCT = 100;
+try { const v = parseInt(localStorage.getItem('tr_pct'), 10); if (v >= 0 && v <= 100) PCT = v; } catch (e) {}
+function pctCents(price) { return Math.floor(Math.round(price * 100) * PCT / 100); }   // whole cents, rounded DOWN so a target is never above the real percent
+function centsStr(c) {   // whole cents -> "$1,234.56" (plain integer maths: fast on a list of thousands, no float rounding)
+  const d = Math.floor(c / 100), m = c % 100;
+  return '$' + (d >= 1000 ? String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : d) + '.' + (m < 10 ? '0' : '') + m;
+}
+function pctMoney(price) { return PCT >= 100 ? money(price) : centsStr(pctCents(price)); }
+function priceCellHTML(r) {
+  if (!(r.price > 0)) return '-';
+  if (PCT >= 100) return money(r.price);
+  return `<span class="p-main">${centsStr(pctCents(r.price))}</span><span class="p-ref">of ${centsStr(Math.round(r.price * 100))}</span>`;
+}
+function setPct(v, fromTyping, lazy) {
+  let n = Number(v); if (!Number.isFinite(n)) return;
+  PCT = Math.max(0, Math.min(100, Math.round(n)));
+  try { localStorage.setItem('tr_pct', String(PCT)); } catch (e) {}
+  applyPct(fromTyping, false, lazy);
+}
+let _pctTimer = 0, _pctLast = 0;
+function paintPctNow() {   // the list cells and the "what changed" panel, always drawn from the current PCT
+  clearTimeout(_pctTimer); _pctTimer = 0; _pctLast = performance.now();
+  const on = PCT < 100;
+  document.querySelectorAll('#tbody td.td-price').forEach(td => {
+    const r = _renderedRows[+td.dataset.i]; if (!r || !(r.price > 0)) return;
+    const m = on ? td.firstElementChild : null;
+    if (m && m.className === 'p-main' && m.firstChild) { const s = centsStr(pctCents(r.price)); if (m.firstChild.nodeValue !== s) m.firstChild.nodeValue = s; }   // already showing a percent: just swap the number
+    else td.innerHTML = priceCellHTML(r);
+  });
+  chRefresh();
+}
+function paintPctSoon() {   // while a finger or mouse is dragging the slider, redraw a long list at most ~12 times a second
+  if (_pctTimer) return;
+  const wait = _pctLast + 80 - performance.now();
+  if (wait <= 0) paintPctNow(); else _pctTimer = setTimeout(paintPctNow, wait);
+}
+function applyPct(keepTyped, initial, lazy) {
+  const g = id => document.getElementById(id), on = PCT < 100;
+  g('th-price-t').textContent = on ? 'Price at ' + PCT + '%' : 'Market price';
+  g('pct-bar').classList.toggle('on', on);
+  g('pct-sum').innerHTML = on ? `Prices at <b>${PCT}%</b> of market` : 'Show prices as a % of market';
+  g('pct-reset').hidden = !on;
+  const rg = g('pct-range'); rg.value = PCT; rg.style.setProperty('--p', PCT / 100); rg.setAttribute('aria-valuetext', PCT + '% of market');
+  if (!keepTyped) g('pct-num').value = PCT;
+  g('pct-down').disabled = PCT <= 0; g('pct-up').disabled = PCT >= 100;
+  document.querySelectorAll('.pct-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === PCT)));
+  g('pct-note').textContent = on ? `Every price below is ${PCT}% of the card\u2019s market price, rounded down to the cent. Display only: your sell list and its totals are not affected.` : 'Move the slider to see every card at a percent of its market price.';
+  if (initial) return;
+  if (lazy) paintPctSoon(); else paintPctNow();
+}
+function setPctOpen(open, quiet) {
+  document.getElementById('pct-body').hidden = !open;
+  document.getElementById('pct-toggle').setAttribute('aria-expanded', String(open));
+  if (!quiet) { try { localStorage.setItem('tr_pct_open', open ? '1' : '0'); } catch (e) {} }
+}
+(function initPct() {
+  const g = id => document.getElementById(id), rg = g('pct-range'), num = g('pct-num');
+  rg.addEventListener('input', () => setPct(rg.value, false, true));
+  rg.addEventListener('change', () => setPct(rg.value));
+  num.addEventListener('input', () => { if (num.value.trim() !== '') setPct(num.value, true); });
+  num.addEventListener('change', () => { num.value = PCT; });
+  num.addEventListener('keydown', e => { if (e.key === 'Enter') num.blur(); });
+  g('pct-down').addEventListener('click', () => setPct(PCT - 1));
+  g('pct-up').addEventListener('click', () => setPct(PCT + 1));
+  document.querySelectorAll('.pct-chip').forEach(b => b.addEventListener('click', () => setPct(+b.dataset.p)));
+  g('pct-reset').addEventListener('click', () => setPct(100));
+  g('pct-toggle').addEventListener('click', () => setPctOpen(g('pct-toggle').getAttribute('aria-expanded') !== 'true'));
+  let open = false; try { open = localStorage.getItem('tr_pct_open') === '1'; } catch (e) {}
+  setPctOpen(open, true);
+  applyPct(false, true);
+})();
 
 // --- CART ------------------------------------
 function cartKey(r) { return r.name+'||'+r.set+'||'+r.num; }
@@ -3224,10 +3373,11 @@ function chTab(t) {
       ${r.img ? `<img class="ch-img" src="${escAttr(r.img)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="ch-img ch-noimg"></span>'}
       <span class="ch-main"><span class="ch-name"><span class="ch-mark" aria-hidden="true">${mark}</span>${esc(r.name)}</span>
         <span class="ch-sub">${esc(r.set.replace(/\s*\([^)]+\)\s*$/, ''))}${r.num ? ' &middot; ' + esc(r.num) : ''}${r.printing && !/^normal$/i.test(r.printing) ? ' &middot; ' + esc(r.printing) : ''}</span></span>
-      <span class="ch-nums"><b>${money(r.price)}</b>${FULL_MODE ? `<span>${t === 'added' ? 'buying ' + r.qty : 'was ' + r.qty}</span>` : ''}</span>
+      <span class="ch-nums"><b>${pctMoney(r.price)}</b>${PCT < 100 ? `<span>of ${money(r.price)}</span>` : ''}${FULL_MODE ? `<span>${t === 'added' ? 'buying ' + r.qty : 'was ' + r.qty}</span>` : ''}</span>
       ${t === 'added' ? `<button type="button" class="ch-find" onclick="chFind(${i})" aria-label="Find ${escAttr(r.name)} in the list">Find</button>` : ''}
     </li>`).join('') : '<li class="ch-empty">Nothing ' + (t === 'added' ? 'new was added' : 'was removed') + ' since the last buylist.</li>';
 }
+function chRefresh() { if (_changes && document.getElementById('ch-list')) chTab(_chTab); }
 function chFind(i) {
   const r = _changes.added[i]; if (!r) return;
   document.getElementById('search').value = r.name;
