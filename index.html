@@ -532,18 +532,21 @@ select option{background:#151516;color:var(--text)}
 #pct-num:hover{border-color:var(--line-3)}
 #pct-num:focus{border-color:var(--yellow)}
 .pct-chips{display:flex;flex-wrap:wrap;gap:8px}
-.pct-chip,.minp-chip{flex:1 1 0;min-width:52px;height:40px;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font:600 13px/1 var(--f-mono);text-align:center;transition:border-color .15s,color .15s,background .15s}
-.pct-chip:hover,.minp-chip:hover{border-color:var(--line-3);color:var(--text)}
-.pct-chip[aria-pressed="true"],.minp-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
-.minp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding-top:12px;border-top:1px solid var(--line)}
+.pct-chip,.minp-chip,.sell-chip{flex:1 1 0;min-width:52px;height:40px;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font:600 13px/1 var(--f-mono);text-align:center;transition:border-color .15s,color .15s,background .15s}
+.pct-chip:hover,.minp-chip:hover,.sell-chip:hover{border-color:var(--line-3);color:var(--text)}
+.pct-chip[aria-pressed="true"],.minp-chip[aria-pressed="true"],.sell-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.minp,.sell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding-top:12px;border-top:1px solid var(--line)}
 .minp-lbl{font-size:13px;font-weight:600;color:var(--text-2)}
 .minp-num{display:flex;align-items:center;gap:5px;color:var(--text-2);font-weight:600}
-#minp-num{width:92px;height:44px;padding:0 8px;text-align:center;font:600 16px/1 var(--f-mono);border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);outline:none;-moz-appearance:textfield;appearance:textfield;transition:border-color .15s}
-#minp-num::-webkit-outer-spin-button,#minp-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-#minp-num::placeholder{color:var(--text-3)}
-#minp-num:hover{border-color:var(--line-3)}
-#minp-num:focus{border-color:var(--yellow)}
-.minp .pct-chips{grid-column:1 / -1}
+#minp-num,#sell-num{width:92px;height:44px;padding:0 8px;text-align:center;font:600 16px/1 var(--f-mono);border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);outline:none;-moz-appearance:textfield;appearance:textfield;transition:border-color .15s}
+#minp-num::-webkit-outer-spin-button,#minp-num::-webkit-inner-spin-button,#sell-num::-webkit-outer-spin-button,#sell-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#minp-num::placeholder,#sell-num::placeholder{color:var(--text-3)}
+#minp-num:hover,#sell-num:hover{border-color:var(--line-3)}
+#minp-num:focus,#sell-num:focus{border-color:var(--yellow)}
+.minp .pct-chips,.sell .pct-chips{grid-column:1 / -1}
+.sell[hidden]{display:none}
+.sell-txt{display:grid;gap:3px;min-width:0}
+.sell-sub{font-size:12px;line-height:1.4;color:var(--text-3)}
 .pct-note{margin:0;font-size:12px;line-height:1.45;color:var(--text-3)}
 @media (max-width:560px){
   .pct-body{padding:2px 12px 12px}
@@ -554,7 +557,7 @@ select option{background:#151516;color:var(--text)}
   #pct-num{width:min(130px,100%)}
   #pct-range{grid-area:rg;width:100%}
   .pct-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-  .pct-chip,.minp-chip{min-width:0;padding:0}
+  .pct-chip,.minp-chip,.sell-chip{min-width:0;padding:0}
 }
 .td-price .p-main{display:block}
 /* price movement: a small triangle hanging to the left of the price, so the numbers keep their right edge */
@@ -1953,6 +1956,18 @@ html.lb-open{overflow:hidden}
           <button type="button" class="pct-chip" data-p="90" aria-pressed="false">90%</button>
           <button type="button" class="pct-chip" data-p="100" aria-pressed="true">100%</button>
         </div>
+        <div class="sell" id="sell-row" hidden>
+          <div class="sell-txt"><label class="minp-lbl" for="sell-num">Sell at</label><span class="sell-sub" id="sell-sub"></span></div>
+          <label class="minp-num"><input type="number" id="sell-num" min="1" max="150" step="1" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-label="Sell at this percent of market" aria-describedby="sell-sub"><span aria-hidden="true">%</span></label>
+          <div class="pct-chips" role="group" aria-label="Quick picks for the sell percent">
+            <button type="button" class="sell-chip" data-b aria-pressed="false">B</button>
+            <button type="button" class="sell-chip" data-s="80" aria-pressed="false">80%</button>
+            <button type="button" class="sell-chip" data-s="85" aria-pressed="false">85%</button>
+            <button type="button" class="sell-chip" data-s="90" aria-pressed="false">90%</button>
+            <button type="button" class="sell-chip" data-s="95" aria-pressed="false">95%</button>
+            <button type="button" class="sell-chip" data-s="100" aria-pressed="false">100%</button>
+          </div>
+        </div>
         <div class="minp">
           <label class="minp-lbl" for="minp-num">Hide cards worth under</label>
           <label class="minp-num"><span aria-hidden="true">$</span><input type="number" id="minp-num" min="0" step="any" inputmode="decimal" placeholder="0" enterkeyhint="done" autocomplete="off" aria-label="Hide cards with a market price under this many dollars"></label>
@@ -2802,7 +2817,7 @@ function recFromRow(row) {
   }
   const { cardName, cardNum, setName } = parseName(name);
   const img = safeCardImg(row['Image'] || row['Image URL'] || row['Image Link'] || row['Image Url'] || '');
-  return { name: cardName, num: cardNum, set: setName, qty, price, tcg, full: name, img, printing: row['Printing'] || '', wp: FULL_MODE ? cleanPrice(row['We Pay'] || '') : 0 };
+  return { name: cardName, num: cardNum, set: setName, qty, price, tcg, full: name, img, printing: row['Printing'] || '' };
 }
 
 let _setGroupName = {};
@@ -3099,6 +3114,13 @@ document.getElementById('tbody').addEventListener('click', e => {
 // Display only. The sell list and its totals always use the full market price.
 let PCT = 100;
 try { const v = parseInt(localStorage.getItem('tr_pct'), 10); if (v >= 0 && v <= 100) PCT = v; } catch (e) {}
+// Sell at (staff only): what you expect to sell a card for, as a percent of its market price. "B" is locked to SELL_B: what the buyer pays you after tax.
+const SELL_B = 93;
+let SELL = SELL_B;
+try { const v = parseInt(localStorage.getItem('tr_sell'), 10); if (v >= 1 && v <= 150) SELL = v; } catch (e) {}
+function sellCents(price) {      // whole cents you expect to get for one card. Rounded DOWN, so a profit is never overstated.
+  return FULL_MODE ? Math.floor(Math.round(price * 100) * SELL / 100) : 0;
+}
 function pctCents(price) { return Math.floor(Math.round(price * 100) * PCT / 100); }   // whole cents, rounded DOWN so a target is never above the real percent
 function centsStr(c) {   // whole cents -> "$1,234.56" (plain integer maths: fast on a list of thousands, no float rounding)
   const d = Math.floor(c / 100), m = c % 100;
@@ -3196,16 +3218,23 @@ function syncBar(keepTyped) {
   const g = id => document.getElementById(id), on = PCT < 100, mOn = MINP > 0;
   g('th-price-t').textContent = on ? 'Price at ' + PCT + '%' : 'Market price';
   g('pct-bar').classList.toggle('on', on || mOn);
-  g('pct-sum').innerHTML = on && mOn ? `<b>${PCT}%</b> of market &middot; under <b>${minpText(MINP)}</b> hidden` : on ? `Prices at <b>${PCT}%</b> of market` : mOn ? `Hiding cards under <b>${minpText(MINP)}</b>` : 'Show prices as a % of market';
+  const sOn = FULL_MODE && on, sTxt = sOn ? ` &middot; sell <b>${SELL}%</b>` : '';
+  g('pct-sum').innerHTML = on && mOn ? `<b>${PCT}%</b> of market${sTxt} &middot; under <b>${minpText(MINP)}</b> hidden` : on ? (sOn ? `<b>${PCT}%</b> of market${sTxt}` : `Prices at <b>${PCT}%</b> of market`) : mOn ? `Hiding cards under <b>${minpText(MINP)}</b>` : 'Show prices as a % of market';
   g('pct-reset').hidden = !(on || mOn);
   const mi = g('minp-num'); if (!keepTyped) mi.value = mOn ? String(MINP) : '';
   document.querySelectorAll('.minp-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === MINP)));
+  g('sell-row').hidden = !FULL_MODE;      // staff only: the public list has no trace of it
+  if (FULL_MODE) {
+    const sn = g('sell-num'); if (!keepTyped || document.activeElement !== sn) sn.value = SELL > 0 ? String(SELL) : '';      // never rewrite the box while it is being typed in
+    document.querySelectorAll('.sell-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === SELL)));
+    g('sell-sub').textContent = 'Profit assumes you sell for ' + SELL + '% of market';
+  }
   const rg = g('pct-range'); rg.value = PCT; rg.style.setProperty('--p', PCT / 100); rg.setAttribute('aria-valuetext', PCT + '% of market');
   if (!keepTyped) g('pct-num').value = PCT;
   g('pct-down').disabled = PCT <= 0; g('pct-up').disabled = PCT >= 100;
   document.querySelectorAll('.pct-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === PCT)));
   g('pct-note').textContent = (on ? `Every price below is ${PCT}% of the card\u2019s market price, rounded down to the cent. Display only: your sell list and its totals are not affected.` : 'Move the slider to see every card at a percent of its market price.')
-    + (FULL_MODE && on ? ' The small line under each price is your profit if the buyer pays their price (green = profit, red = loss), and that profit as a percent of the buyer\u2019s price.' : '')
+    + (FULL_MODE && on ? ` The small line under each price is your profit if you sell for ${SELL}% of market (green = profit, red = loss), and that profit as a percent of the sell price.` : '')
     + (mOn ? ` Cards with a market price under ${minpText(MINP)} are hidden${_minpHidden ? ' (' + _minpHidden + ' right now)' : ''}.` : '');
 }
 let _minpTimer = 0;
@@ -3217,6 +3246,13 @@ function setMinp(v, fromTyping) {
   clearTimeout(_minpTimer);
   const go = () => { if (document.getElementById('tbody') && ALL_RECORDS.length) applyFilters(true, true, true); chRefresh(); };
   if (fromTyping) _minpTimer = setTimeout(go, 160); else go();
+}
+function setSell(v, fromTyping) {      // "Sell at": a saved setting, 1 to 150 percent of market ("B" = SELL_B). Every profit figure reads it; Reset leaves it alone.
+  const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 1) return;      // an empty or silly box leaves the setting alone; the box tidies itself when you leave it
+  SELL = Math.min(150, n);
+  try { localStorage.setItem('tr_sell', String(SELL)); } catch (e) {}
+  syncBar(fromTyping);
+  if (PCT < 100) { if (fromTyping) paintPctSoon(); else paintPctNow(); } else pcUpdate();      // at 100% no profit line is drawn, only an open price check needs the new number
 }
 function resetBar() {      // the bar's Reset: back to market price, nothing hidden
   const hadMin = MINP > 0;
@@ -3252,10 +3288,21 @@ function setPctOpen(open, quiet) {
   applyPct(false, true);
 })();
 
+(function initSell() {
+  const g = id => document.getElementById(id), sn = g('sell-num');
+  const bb = document.querySelector('.sell-chip[data-b]');      // the B pick: its number lives in one place (SELL_B)
+  bb.dataset.s = String(SELL_B); const bl = 'B: ' + SELL_B + '% of market, what the buyer pays you after tax'; bb.title = bl; bb.setAttribute('aria-label', bl);
+  sn.addEventListener('input', () => setSell(sn.value, true));
+  sn.addEventListener('change', () => { sn.value = String(SELL); });
+  sn.addEventListener('keydown', e => { if (e.key === 'Enter') sn.blur(); });
+  document.querySelectorAll('.sell-chip').forEach(b => b.addEventListener('click', () => setSell(+b.dataset.s)));
+  syncBar(true);
+})();
+
 // --- HUNT TOOLS ------------------------------
 // Opt-in helpers for card shows (the "Hunt tools" switch in the % bar): star the cards you are hunting, check what a seller is asking
 // against market and your target %, and log what you buy. Everything is saved on this device only.
-// Profit figures use the buyer's price (r.wp), which only exists on the unlocked list.
+// Profit figures use sellCents(): the "Sell at" percent of market ("B" = SELL_B). They only exist on the unlocked list.
 const starKey = r => (r.full + '|' + r.printing).toLowerCase();
 let TOOLS = false, TOOLS_PREF = false, STAR_ONLY = false, STARS = new Set(), BUYS = [], PC = null;   // TOOLS = switched on AND the full list is unlocked
 function okBuy(b) { return !!b && typeof b === 'object' && typeof b.id === 'string' && typeof b.k === 'string' && typeof b.name === 'string' && Number.isFinite(b.paid) && b.paid > 0 && Number.isInteger(b.qty) && b.qty >= 1 && Number.isFinite(b.mkt) && b.mkt > 0 && Number.isFinite(b.at); }
@@ -3271,14 +3318,14 @@ function saveBuys() { try { localStorage.setItem('tr_buys', JSON.stringify(BUYS)
 function moneyShort(c) { return c >= 10000 ? '$' + Math.round(c / 100).toLocaleString('en-US') : centsStr(c); }   // $1,234 for big amounts, $12.34 otherwise
 function signed(c) { return (c < 0 ? '−' : '+') + moneyShort(Math.abs(c)); }
 
-// profit line (unlocked only): what you make if you pay `c` cents and the buyer pays their price
+// profit line (unlocked only): what you make if you pay `c` cents and then sell the card for sellCents()
 function mgOf(r, c) {
-  if (!FULL_MODE || !(r.wp > 0)) return null;
-  const w = Math.round(r.wp * 100), p = w - c;
+  const w = sellCents(r.price); if (!(w > 0)) return null;
+  const p = w - c;
   return {p, pct: Math.round(p / w * 100), w};
 }
 function mgText(m) { return signed(m.p) + ' · ' + (m.pct < 0 ? '−' : '') + Math.abs(m.pct) + '%'; }
-function mgTitle(m, c) { return 'If you pay ' + centsStr(c) + ' and the buyer pays ' + centsStr(m.w) + ': ' + (m.p < 0 ? 'you lose ' : 'you make ') + centsStr(Math.abs(m.p)) + ', which is ' + Math.abs(m.pct) + '% of the buyer’s price'; }
+function mgTitle(m, c) { return 'If you pay ' + centsStr(c) + ' and sell for ' + centsStr(m.w) + ' (' + SELL + '% of market): ' + (m.p < 0 ? 'you lose ' : 'you make ') + centsStr(Math.abs(m.p)) + ', which is ' + Math.abs(m.pct) + '% of the sell price'; }
 function mgHTML(r, c) { const m = mgOf(r, c); return m ? `<span class="p-mg${m.p < 0 ? ' neg' : ''}" title="${escAttr(mgTitle(m, c))}">${mgText(m)}</span>` : ''; }
 function paintMg(td, r, c) {      // slider moved: update the profit line in place
   const e = td.lastElementChild, m = mgOf(r, c);
@@ -3324,12 +3371,11 @@ function syncHunt() {
 function dayOf(ms) { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 function todaysBuys() { const t = dayOf(Date.now()); return BUYS.filter(b => dayOf(b.at) === t); }
 function boughtToday() { const m = new Map(); todaysBuys().forEach(b => m.set(b.k, (m.get(b.k) || 0) + b.qty)); return m; }
-function buyTotals(list) {         // all money in whole cents
-  const t = {n: 0, spent: 0, mkt: 0, wpSum: 0, paidWith: 0, withWp: 0, without: 0};
+function buyTotals(list) {         // all money in whole cents. ret = what the cards should bring in at the "Sell at" percent of market
+  const t = {n: 0, spent: 0, mkt: 0, ret: 0};
   list.forEach(b => {
-    const q = b.qty, paid = Math.round(b.paid * 100) * q;
-    t.n += q; t.spent += paid; t.mkt += Math.round(b.mkt * 100) * q;
-    if (b.wp > 0) { t.wpSum += Math.round(b.wp * 100) * q; t.paidWith += paid; t.withWp += q; } else t.without += q;
+    const q = b.qty;
+    t.n += q; t.spent += Math.round(b.paid * 100) * q; t.mkt += Math.round(b.mkt * 100) * q; t.ret += sellCents(b.mkt) * q;
   });
   return t;
 }
@@ -3402,7 +3448,7 @@ function pcUpdate() {
     } else h += '<div class="pc-note">Pick a % of market above to see whether it is under your target.</div>';
     if (r.mv) h += `<div class="pc-note">Market price is ${r.mv.dir > 0 ? 'up' : 'down'} ${Math.round(Math.abs(r.mv.d) / r.mv.pv * 100)}% since the last update.</div>`;
     const m = mgOf(r, vc);
-    if (m) h += `<div class="pc-mg">If the buyer pays ${centsStr(m.w)}: <b class="${m.p < 0 ? 'bad' : 'ok'}">${signed(m.p)}</b> (${Math.abs(m.pct)}% ${m.p < 0 ? 'loss' : 'margin'})</div>`;
+    if (m) h += `<div class="pc-mg">If you sell at ${SELL}% of market (${centsStr(m.w)}): <b class="${m.p < 0 ? 'bad' : 'ok'}">${signed(m.p)}</b> (${Math.abs(m.pct)}% ${m.p < 0 ? 'loss' : 'margin'})</div>`;
   }
   if (box.innerHTML !== h) box.innerHTML = h;
 }
@@ -3447,7 +3493,7 @@ function pcBuy() {
   const r = _renderedRows[PC.idx], inp = PC.tr.querySelector('.pc-inp'), q = PC.tr.querySelector('.pc-qty');
   const v = parseAsk(inp.value), qty = Math.max(1, Math.min(MAX_ADD, parseInt(q.value, 10) || 1));
   if (!r || !(v > 0)) return;
-  BUYS.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: starKey(r), name: r.name, set: r.set, num: r.num, printing: r.printing, tcg: r.tcg, paid: v, qty, mkt: r.price, wp: r.wp > 0 ? r.wp : 0, at: Date.now()});
+  BUYS.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: starKey(r), name: r.name, set: r.set, num: r.num, printing: r.printing, tcg: r.tcg, paid: v, qty, mkt: r.price, at: Date.now()});
   if (BUYS.length > 2000) BUYS = BUYS.slice(-2000);
   saveBuys();
   const nm = r.name;
@@ -3488,10 +3534,10 @@ function renderBuys() {
   if (list.length) {
     sum = stat('Spent', centsStr(t.spent), t.n + (t.n === 1 ? ' card' : ' cards')) +
           stat('Market value', centsStr(t.mkt), Math.round(t.spent / t.mkt * 100) + '% of market paid');
-    if (FULL_MODE && t.withWp) {
-      const p = t.wpSum - t.paidWith;
-      sum += stat('Expected return', centsStr(t.wpSum), t.without ? t.without + ' logged while locked, not counted' : 'at the buyer’s prices') +
-             stat('Profit', signed(p), Math.round(p / t.wpSum * 100) + '% margin', p < 0 ? 'bad' : 'ok');
+    if (FULL_MODE) {
+      const p = t.ret - t.spent;
+      sum += stat('Expected return', centsStr(t.ret), 'at ' + SELL + '% of market') +
+             stat('Profit', signed(p), (t.ret > 0 ? Math.round(p / t.ret * 100) : 0) + '% margin', p < 0 ? 'bad' : 'ok');
     }
   }
   g('bx-sum').innerHTML = sum;
@@ -3506,11 +3552,11 @@ function buysCSV(list) {
   const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"', p2 = n => (n < 10 ? '0' : '') + n;
   const safe = s => { s = String(s || ''); return q(/^[=+\-@]/.test(s) ? "'" + s : s); };   // a name starting with = + - @ must not run as a formula in a spreadsheet
   const head = ['Date', 'Time', 'Card', 'Set', 'Number', 'Printing', 'Qty', 'Paid each', 'Paid total', 'Market each', '% of market'];
-  if (FULL_MODE) head.push('Buyer price each', 'Profit total');
+  if (FULL_MODE) head.push('Sell price each (' + SELL + '% of market)', 'Profit total');
   const rows = list.slice().sort((a, b) => a.at - b.at).map(b => {
     const d = new Date(b.at);
     const cells = [d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), p2(d.getHours()) + ':' + p2(d.getMinutes()), safe(b.name), safe(bxSet(b)), safe(b.num), safe(b.printing), String(b.qty), b.paid.toFixed(2), (b.paid * b.qty).toFixed(2), b.mkt.toFixed(2), String(Math.round(b.paid / b.mkt * 100))];
-    if (FULL_MODE) cells.push(b.wp > 0 ? b.wp.toFixed(2) : '', b.wp > 0 ? ((b.wp - b.paid) * b.qty).toFixed(2) : '');
+    if (FULL_MODE) { const sc = sellCents(b.mkt); cells.push((sc / 100).toFixed(2), ((sc - Math.round(b.paid * 100)) * b.qty / 100).toFixed(2)); }
     return cells.join(',');
   });
   return [head.map(q).join(',')].concat(rows).join('\r\n');
