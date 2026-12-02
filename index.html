@@ -48,6 +48,7 @@
   --paper:#f4f1e6;
   --ink-2:#5a584e;
   --danger:#ff6a5e;
+  --up:#4cc38a;
 
   --f-body:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -371,6 +372,13 @@ img{max-width:100%}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 32px;flex-wrap:wrap;padding:10px 0 20px;margin-bottom:18px;border-bottom:1px solid var(--line)}
 .page-title{font-size:clamp(26px,3.6vw,40px)}
 .page-meta{margin-top:12px;color:var(--text-3);font-size:12.5px}
+.meta-refresh{position:relative;display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;margin:-4px 0 -4px 4px;border-radius:8px;color:var(--text-3);transition:color .15s,background .15s}
+.meta-refresh::after{content:"";position:absolute;inset:-9px}
+.meta-refresh:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.meta-refresh .ic{width:15px;height:15px}
+.meta-refresh.busy{color:var(--yellow)}
+.meta-refresh.busy .ic{animation:spin .8s linear infinite}
+.graded-mode .meta-refresh{display:none}
 .head-stats{display:flex;gap:30px}
 .hs{display:grid;gap:7px}
 .hs-val{font:600 22px/1 var(--f-mono);letter-spacing:-.02em}
@@ -524,9 +532,18 @@ select option{background:#151516;color:var(--text)}
 #pct-num:hover{border-color:var(--line-3)}
 #pct-num:focus{border-color:var(--yellow)}
 .pct-chips{display:flex;flex-wrap:wrap;gap:8px}
-.pct-chip{flex:1 1 0;min-width:52px;height:40px;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font:600 13px/1 var(--f-mono);text-align:center;transition:border-color .15s,color .15s,background .15s}
-.pct-chip:hover{border-color:var(--line-3);color:var(--text)}
-.pct-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.pct-chip,.minp-chip{flex:1 1 0;min-width:52px;height:40px;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font:600 13px/1 var(--f-mono);text-align:center;transition:border-color .15s,color .15s,background .15s}
+.pct-chip:hover,.minp-chip:hover{border-color:var(--line-3);color:var(--text)}
+.pct-chip[aria-pressed="true"],.minp-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.minp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding-top:12px;border-top:1px solid var(--line)}
+.minp-lbl{font-size:13px;font-weight:600;color:var(--text-2)}
+.minp-num{display:flex;align-items:center;gap:5px;color:var(--text-2);font-weight:600}
+#minp-num{width:92px;height:44px;padding:0 8px;text-align:center;font:600 16px/1 var(--f-mono);border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);outline:none;-moz-appearance:textfield;appearance:textfield;transition:border-color .15s}
+#minp-num::-webkit-outer-spin-button,#minp-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#minp-num::placeholder{color:var(--text-3)}
+#minp-num:hover{border-color:var(--line-3)}
+#minp-num:focus{border-color:var(--yellow)}
+.minp .pct-chips{grid-column:1 / -1}
 .pct-note{margin:0;font-size:12px;line-height:1.45;color:var(--text-3)}
 @media (max-width:560px){
   .pct-body{padding:2px 12px 12px}
@@ -537,10 +554,136 @@ select option{background:#151516;color:var(--text)}
   #pct-num{width:min(130px,100%)}
   #pct-range{grid-area:rg;width:100%}
   .pct-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-  .pct-chip{min-width:0;padding:0}
+  .pct-chip,.minp-chip{min-width:0;padding:0}
 }
 .td-price .p-main{display:block}
+/* price movement: a small triangle hanging to the left of the price, so the numbers keep their right edge */
+.mv{display:inline-block;position:relative;width:0;height:0;vertical-align:baseline}
+.mv::before{content:"";position:absolute;right:6px;bottom:1px;border:solid transparent}
+.mv.up::before{border-width:0 4px 7px;border-bottom-color:var(--up)}
+.mv.dn::before{border-width:7px 4px 0;border-top-color:var(--danger)}
+.td-price.has-mv{cursor:pointer}
+.lg-mv-i{display:inline-block;border:solid transparent;vertical-align:1px}
+.lg-mv-i.up{border-width:0 4px 7px;border-bottom-color:var(--up)}
+.lg-mv-i.dn{border-width:7px 4px 0;border-top-color:var(--danger)}
 .td-price .p-ref{display:block;margin-top:5px;font:400 11px/1 var(--f-mono);color:var(--text-3)}
+
+/* ---- hunt tools: opt-in helpers for card shows (the "Hunt tools" switch in the % bar) ---- */
+.tools-row[hidden]{display:none}
+.tools-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:1px solid var(--line)}
+.tools-txt{display:grid;gap:3px;min-width:0}
+.tools-lbl{font-size:13px;font-weight:600;color:var(--text-2)}
+.tools-sub{font-size:12px;line-height:1.4;color:var(--text-3)}
+.sw{flex:none;position:relative;width:50px;height:30px;border-radius:15px;border:1px solid var(--line-3);background:var(--panel-3);transition:background .15s,border-color .15s}
+.sw::after{content:"";position:absolute;inset:-9px -5px}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--text-2);transition:transform .15s,background .15s}
+.sw[aria-checked="true"]{background:var(--yellow);border-color:var(--yellow)}
+.sw[aria-checked="true"] i{transform:translateX(20px);background:var(--ink)}
+.hunt{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px;margin:0 0 12px}
+.hunt[hidden]{display:none}
+.hunt-btn{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--panel);color:var(--text-2);font-size:13px;font-weight:600;text-align:left;transition:border-color .15s,color .15s,background .15s}
+.hunt-btn:hover{border-color:var(--line-3);color:var(--text)}
+.hunt-btn .ic{flex:none;width:16px;height:16px}
+.hunt-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hunt-n{flex:none;font:600 12.5px/1 var(--f-mono);color:var(--text)}
+.hunt-btn[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.hunt-btn[aria-pressed="true"] .ic{fill:currentColor}
+.hunt-btn[aria-pressed="true"] .hunt-n{color:var(--yellow)}
+.tl-btn{flex:none;display:inline-grid;place-items:center;width:30px;height:34px;padding:0;border:1px solid var(--line-2);border-radius:8px;color:var(--text-3);transition:border-color .15s,color .15s,background .15s}
+.tl-btn .ic{width:15px;height:15px}
+.tl-btn:hover{border-color:var(--line-3);color:var(--text)}
+.tl-star[aria-pressed="true"],.tl-pc[aria-expanded="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.tl-star[aria-pressed="true"] .ic{fill:currentColor}
+#main-table.tools .add-row{gap:5px}
+#main-table.tools thead th:nth-child(6){width:206px}
+#main-table.tools .qty-input{width:44px}
+#main-table.tools .add-btn{min-width:62px}
+.td-name .tl-bt{display:flex;width:max-content;max-width:100%;align-items:center;gap:5px;margin-top:6px;padding:2px 9px 2px 7px;border-radius:999px;background:rgba(76,195,138,.13);color:var(--up);font:600 11px/1.6 var(--f-mono);white-space:nowrap}
+.tl-bt .ic{width:11px;height:11px;stroke-width:2.6}
+.td-price .p-mg{display:block;margin-top:4px;font:500 11px/1 var(--f-mono);color:var(--up);white-space:nowrap}
+.td-price .p-mg.neg{color:var(--danger)}
+#main-table tr.pc-row td{padding:0 12px 14px;border-bottom:1px solid var(--line)}
+#main-table tr.pc-row:hover td{background:none}
+#main-table tr.has-pc td{border-bottom-color:transparent}
+.pc{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"in res act x";align-items:center;gap:10px 18px;padding:12px 14px;border:1px solid var(--line-2);border-left:3px solid var(--yellow);border-radius:12px;background:var(--panel)}
+.pc-in{grid-area:in;display:grid;gap:6px}
+.pc-lbl{font-size:10.5px;font-weight:700;font-stretch:112%;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.pc-field{display:flex;align-items:center;gap:6px;color:var(--text-2);font-weight:600}
+.pc-inp,.pc-qty{height:44px;padding:0 8px;text-align:center;font:600 16px/1 var(--f-mono);border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);outline:none;-moz-appearance:textfield;appearance:textfield;transition:border-color .15s}
+.pc-inp{width:116px}
+.pc-qty{width:56px}
+.pc-qty::-webkit-outer-spin-button,.pc-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pc-inp:hover,.pc-qty:hover{border-color:var(--line-3)}
+.pc-inp:focus,.pc-qty:focus{border-color:var(--yellow)}
+.pc-inp::placeholder{color:var(--text-3)}
+.pc-res{grid-area:res;display:grid;gap:5px;min-width:0;font-size:13px;line-height:1.4;color:var(--text-2)}
+.pc-hint{color:var(--text-3);font-size:12.5px}
+.pc-big{font:600 21px/1.15 var(--f-mono);color:var(--text)}
+.pc-big small{font:500 12px/1.3 var(--f-mono);color:var(--text-3)}
+.pc-v{display:flex;align-items:flex-start;gap:6px;font-weight:600}
+.pc-v .ic{flex:none;width:15px;height:15px;margin-top:2px;stroke-width:2.4}
+.pc-v.ok{color:var(--up)}
+.pc-v.bad{color:var(--danger)}
+.pc-note{font-size:12px;color:var(--text-3)}
+.pc-mg{font-size:12.5px;color:var(--text-2)}
+.pc-mg b{font-family:var(--f-mono)}
+.pc-mg .ok{color:var(--up)}
+.pc-mg .bad{color:var(--danger)}
+.pc-act{grid-area:act;display:flex;align-items:center;gap:8px}
+.pc-q{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+.pc-buy{height:44px;padding:0 16px;white-space:nowrap}
+.pc-buy:disabled{opacity:.4;cursor:default}
+.pc-x{grid-area:x}
+.bx-tabs{display:flex;gap:8px}
+.bx-tab{flex:1;height:40px;text-align:center;border:1px solid var(--line-2);border-radius:var(--r-ctl);color:var(--text-2);font-size:13px;font-weight:600;transition:border-color .15s,color .15s,background .15s}
+.bx-tab:hover{border-color:var(--line-3);color:var(--text)}
+.bx-tab[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-a)}
+.bx-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bx-sum:empty{display:none}
+.bx-stat{display:grid;align-content:start;gap:4px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.bx-k{font-size:10.5px;font-weight:700;font-stretch:112%;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.bx-v{font:600 17px/1.2 var(--f-mono);color:var(--text);overflow-wrap:anywhere}
+.bx-v.ok{color:var(--up)}
+.bx-v.bad{color:var(--danger)}
+.bx-s{font:400 11.5px/1.35 var(--f-mono);color:var(--text-3)}
+.buys-modal{display:flex;flex-direction:column;overflow:hidden}
+.buys-modal .modal-head{flex:none}
+.buys-modal .modal-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto}
+.buys-modal .modal-body>*{flex:none}
+.buys-modal .modal-body>.bx-list{flex:1 1 auto;min-height:96px;max-height:min(46vh,380px);overflow-y:auto;border-top:1px solid var(--line)}
+.bx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.bx-name{font-weight:600;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.bx-meta{display:block;margin-top:3px;font-size:11.5px;line-height:1.35;color:var(--text-3)}
+.bx-nums{text-align:right;font:500 12.5px/1.3 var(--f-mono);white-space:nowrap}
+.bx-pct{display:block;margin-top:3px;color:var(--text-3);font-size:11.5px}
+.bx-rm{grid-column:1 / -1;justify-self:start;height:30px;padding:0 4px;color:var(--text-3);font-size:12px;font-weight:600}
+.bx-rm:hover{color:var(--text)}
+.bx-rm.armed{color:var(--danger)}
+.bx-empty{padding:26px 18px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.5;border:1px dashed var(--line-3);border-radius:12px}
+.bx-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bx-foot .btn-quiet{margin-left:auto}
+.bx-foot .copy-btn{height:36px}
+@media (max-width:900px){
+  .tl-btn{width:44px;height:42px}
+  .tl-btn .ic{width:17px;height:17px}
+  #main-table.tools .qty-input{width:64px}
+  #main-table.tools .add-btn{min-width:0}
+  #main-table.tools .add-row{gap:6px}
+  #main-table tr.pc-row{display:block;padding:0;border-bottom:1px solid var(--line)}
+  #main-table tbody tr.pc-row td{display:block;padding:0 0 14px}
+  #main-table tr.has-pc{border-bottom-color:transparent;padding-bottom:10px}
+  .pc{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"in x" "res res" "act act";gap:10px 12px}
+  .pc-act{justify-content:stretch}
+  .pc-buy{flex:1}
+  .pc-inp{width:min(150px,100%)}
+}
+@media (max-width:560px){
+  .tools-row{align-items:flex-start}
+  .buys-modal .modal-body{padding:16px}
+  .buys-modal .modal-head{padding:18px 16px 0}
+  .bx-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bx-foot .btn-quiet{grid-column:1 / -1;margin:0}
+}
 
 /* ---- table ---- */
 .table-wrap{margin-bottom:8px}
@@ -885,7 +1028,7 @@ tbody tr.set-divider:first-child td{border-top:0}
 /* ---- graded view: slab rates only ---- */
 .graded-switch{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 20px;padding:14px 16px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);font-size:14px;color:var(--text-2)}
 .graded-mode .graded-switch{display:flex}
-.graded-mode .head-stats,.graded-mode #top-sets-banner,.graded-mode .pct-bar,.graded-mode .legend,.graded-mode .toolbar,.graded-mode .table-wrap,
+.graded-mode .head-stats,.graded-mode #top-sets-banner,.graded-mode .pct-bar,.graded-mode .hunt,.graded-mode .legend,.graded-mode .toolbar,.graded-mode .table-wrap,
 .graded-mode .cart-col,.graded-mode #view-list-btn{display:none!important}
 .n-graded{display:none}
 .graded-mode .n-graded{display:inline}
@@ -1280,6 +1423,15 @@ html.lb-open{overflow:hidden}
 .staff-lock:hover,.staff-lock:focus-visible{opacity:.9;color:var(--text)}
 .staff-lock.on{opacity:1;color:var(--yellow)}
 .full-note{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.fresh-note{display:flex;align-items:center;gap:10px;margin:0 0 14px;border-color:rgba(255,106,94,.32)}
+.fresh-note::before{background:var(--danger)}
+.fresh-note .ic{color:var(--danger)}
+.fresh-note[hidden],.graded-mode .fresh-note{display:none}
+.fresh-note>span{flex:1;min-width:0}
+.fresh-note b{color:var(--text)}
+.fresh-sub{color:var(--text-3);white-space:nowrap}
+.fresh-note .full-lock:disabled{opacity:.5;cursor:default}
+@media (max-width:560px){.fresh-note{flex-wrap:wrap}.fresh-note>span{flex:1 1 calc(100% - 32px)}.fresh-note .full-lock{margin-left:30px}}
 .full-note[hidden]{display:none}
 .full-note>span{flex:1;min-width:0}
 .full-lock{height:32px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font-weight:600;font-size:12.5px}
@@ -1318,6 +1470,8 @@ html.lb-open{overflow:hidden}
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
 <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
 <!-- one generic glyph per game (not any publisher's artwork) -->
 <!-- brand glyphs (filled) -->
@@ -1588,7 +1742,7 @@ html.lb-open{overflow:hidden}
     <section class="page-head">
       <div>
         <h1 class="page-title disp" id="tcg-indicator"></h1>
-        <p class="page-meta" id="meta">Loading buylist&hellip;</p>
+        <p class="page-meta"><span id="meta">Loading buylist&hellip;</span><button type="button" class="meta-refresh" id="meta-refresh" aria-label="Check for a newer list" title="Check for a newer list"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button></p>
       </div>
       <div class="head-stats">
         <div class="hs"><span class="hs-val" id="disp-cards">&mdash;</span><span class="hs-label">Cards</span></div>
@@ -1596,6 +1750,8 @@ html.lb-open{overflow:hidden}
         <div class="hs"><span class="hs-val" id="disp-value">&mdash;</span><span class="hs-label">Total market value</span></div>
       </div>
     </section>
+
+    <div class="notice fresh-note" id="fresh-note" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span id="fresh-msg"></span><button type="button" class="full-lock" id="fresh-btn">Try again</button></div>
 
     <div class="notices">
       <div class="notice">
@@ -1797,9 +1953,30 @@ html.lb-open{overflow:hidden}
           <button type="button" class="pct-chip" data-p="90" aria-pressed="false">90%</button>
           <button type="button" class="pct-chip" data-p="100" aria-pressed="true">100%</button>
         </div>
+        <div class="minp">
+          <label class="minp-lbl" for="minp-num">Hide cards worth under</label>
+          <label class="minp-num"><span aria-hidden="true">$</span><input type="number" id="minp-num" min="0" step="any" inputmode="decimal" placeholder="0" enterkeyhint="done" autocomplete="off" aria-label="Hide cards with a market price under this many dollars"></label>
+          <div class="pct-chips" role="group" aria-label="Quick picks for the minimum price">
+            <button type="button" class="minp-chip" data-m="0" aria-pressed="true">Off</button>
+            <button type="button" class="minp-chip" data-m="1" aria-pressed="false">$1</button>
+            <button type="button" class="minp-chip" data-m="2" aria-pressed="false">$2</button>
+            <button type="button" class="minp-chip" data-m="5" aria-pressed="false">$5</button>
+            <button type="button" class="minp-chip" data-m="10" aria-pressed="false">$10</button>
+            <button type="button" class="minp-chip" data-m="20" aria-pressed="false">$20</button>
+          </div>
+        </div>
+        <div class="tools-row" id="tools-row" hidden>
+          <div class="tools-txt"><span class="tools-lbl" id="tools-lbl">Hunt tools</span><span class="tools-sub">Star cards to look for, check what a seller is asking, and log what you buy.</span></div>
+          <button type="button" class="sw" id="tools-sw" role="switch" aria-checked="false" aria-labelledby="tools-lbl"><i></i></button>
+        </div>
         <p class="pct-note" id="pct-note">Move the slider to see every card at a percent of its market price.</p>
       </div>
     </section>
+
+    <div class="hunt" id="hunt" hidden>
+      <button type="button" class="hunt-btn" id="hunt-starred" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span class="hunt-t">Starred</span><span class="hunt-n" id="hunt-starred-n">0</span></button>
+      <button type="button" class="hunt-btn" id="hunt-buys" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span class="hunt-t">Today&rsquo;s buys</span><span class="hunt-n" id="hunt-buys-n">0</span></button>
+    </div>
 
     <div class="legend" aria-label="Legend">
       <span class="lg-grp" id="lg-qty" hidden>
@@ -1807,6 +1984,11 @@ html.lb-open{overflow:hidden}
         <span class="lg lg-lo"><svg class="rar" aria-hidden="true"><use href="#r-dot"/></svg><span class="mono">1&ndash;4</span></span>
         <span class="lg lg-mid"><svg class="rar" aria-hidden="true"><use href="#r-diamond"/></svg><span class="mono">5&ndash;9</span></span>
         <span class="lg lg-hi"><svg class="rar" aria-hidden="true"><use href="#r-star"/></svg><span class="mono">10+</span></span>
+      </span>
+      <span class="lg-grp" id="lg-mv" hidden>
+        <span class="lg"><span class="lg-title">Since last update</span></span>
+        <span class="lg"><i class="lg-mv-i up" aria-hidden="true"></i><span class="mono">up</span></span>
+        <span class="lg"><i class="lg-mv-i dn" aria-hidden="true"></i><span class="mono">down</span></span>
       </span>
       <span class="lg-grp">
         <span class="lg"><span class="lg-title">Price</span></span>
@@ -2053,6 +2235,28 @@ html.lb-open{overflow:hidden}
   </div>
 </div>
 
+<div class="modal-overlay" id="buys-modal" onclick="if(event.target===this)closeBuys()">
+  <div class="modal buys-modal" role="dialog" aria-modal="true" aria-labelledby="buys-title">
+    <div class="modal-head">
+      <div><h2 class="modal-title disp" id="buys-title">Today&rsquo;s buys</h2><p class="modal-sub">What you logged with &ldquo;Bought it&rdquo;. Saved on this device only.</p></div>
+      <button class="icon-btn" type="button" id="buys-x" onclick="closeBuys()" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="bx-tabs" role="group" aria-label="Which buys to show">
+        <button type="button" class="bx-tab" data-r="today" aria-pressed="true">Today</button>
+        <button type="button" class="bx-tab" data-r="all" aria-pressed="false">All</button>
+      </div>
+      <div class="bx-sum" id="bx-sum"></div>
+      <div class="bx-list" id="bx-list"></div>
+      <div class="bx-foot">
+        <button type="button" class="copy-btn" id="bx-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy list</button>
+        <button type="button" class="copy-btn" id="bx-csv"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</button>
+        <button type="button" class="btn btn-quiet" id="bx-clear">Clear all</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2062,15 +2266,40 @@ html.lb-open{overflow:hidden}
 // sell list opens as a sheet on small screens, set dropdown resets per game.
 
 // --- CSV PARSER ---
-function parseCSV(text) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  const headers = parseCSVLine(lines[0]);
-  return lines.slice(1).map(line => {
-    const vals = parseCSVLine(line);
+// Reads the file in one pass, so a quoted cell can hold commas, "" quote marks and even line breaks without breaking its row.
+// If a quote is never closed the file is read line by line instead (the old way), so one stray quote cannot swallow the rest of the list.
+function csvRows(recs) {
+  const headers = recs.length ? recs[0].map(h => h.trim()) : [];
+  const rows = recs.slice(1).map(vals => {
     const row = {};
-    headers.forEach((h, i) => row[h.trim()] = (vals[i] || '').trim());
+    headers.forEach((h, i) => row[h] = (vals[i] || '').trim());
     return row;
   }).filter(r => Object.values(r).some(v => v));
+  rows.headers = headers;
+  return rows;
+}
+function parseCSV(text) {
+  text = String(text == null ? '' : text);
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const recs = []; let row = [], cur = '', inQ = false, atStart = true;
+  for (let i = 0, n = text.length; i < n; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    } else if (ch === '"' && atStart) { inQ = true; atStart = false; }
+    else if (ch === ',') { row.push(cur); cur = ''; atStart = true; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); recs.push(row); row = []; cur = ''; atStart = true;
+    } else { cur += ch; atStart = false; }
+  }
+  if (inQ) return parseCSVByLine(text);
+  if (cur !== '' || row.length) { row.push(cur); recs.push(row); }
+  return csvRows(recs.filter(r => r.some(v => v.trim() !== '')));
+}
+function parseCSVByLine(text) {
+  return csvRows(text.split(/\r?\n/).filter(l => l.trim()).map(parseCSVLine));
 }
 
 function parseCSVLine(line) {
@@ -2129,14 +2358,14 @@ function payLabel(mode) { return 'Est. Payout <span class="rc-sub">(' + mode + '
 const EMPTY_CART = '<div class="cart-empty"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><b>Your sell list is empty</b><span>Add cards from the list to get started.</span></div><ol class="cart-steps"><li><i>01</i><span>Add cards from the buylist</span></li><li><i>02</i><span>Pick consignment or cash upfront</span></li><li><i>03</i><span>Submit your list for a quote on Instagram or Discord</span></li></ol>';
 
 let _toastTimer;
-function toast(msg, kind) {
+function toast(msg, kind, ms) {
   const t = document.getElementById('toast');
   if (!t) return;
   t.innerHTML = (kind === 'info' ? ICON_INFO : ICON_CHECK) + '<span></span>';
   t.lastChild.textContent = msg;
   t.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3000);
 }
 
 // --- STATE ------------------------------------
@@ -2222,7 +2451,7 @@ function syncSetFilterUI(rowCount) {
   if (!chip) return;
   if (activeSetGroup) {
     const b = document.querySelector('#top-sets-banner .ts-item.active .ts-name');
-    document.getElementById('set-chip-name').textContent = b ? b.textContent : activeSetGroup;
+    document.getElementById('set-chip-name').textContent = b ? b.textContent : (_setGroupName[activeSetGroup] || activeSetGroup);
     if (rowCount != null) document.getElementById('set-chip-count').textContent = rowCount + ' card' + (rowCount !== 1 ? 's' : '');
     if (chip.hidden) { chip.hidden = false; chip.classList.remove('in'); void chip.offsetWidth; chip.classList.add('in'); }
   } else { chip.hidden = true; chip.classList.remove('in'); }
@@ -2311,6 +2540,121 @@ function closeBuyPage() {
   document.getElementById('step-tcg').style.display = 'block';
 }
 
+// --- ALWAYS-FRESH DATA ------------------------------------------------------------------------------
+// Every data file is requested with cache:'no-store' plus a unique ?v= so neither the phone's cache nor a CDN copy can answer for the server.
+// A copy saved on this device is used ONLY when the server cannot be reached, and then the page says so, with the time it was saved.
+// The page re-checks when it is opened again, when the signal comes back, and every few minutes while it is on screen.
+const STALE_MS = 72 * 3600 * 1000;      // a list older than 3 days gets a warning
+const FRESH = {path: '', sig: '', src: 'net', fetchedAt: 0, updated: 0, dateTried: 0, failed: false, checking: false, manual: false, plain: false, lastTry: 0, deferred: false};
+async function fetchFresh(path, ms) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), ms || 20000) : 0;
+  try {
+    const res = await fetch(path + (path.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now(), ctl ? {cache: 'no-store', signal: ctl.signal} : {cache: 'no-store'});
+    if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
+    return await res.text();
+  } finally { if (timer) clearTimeout(timer); }
+}
+function savedGet(k) { try { const j = JSON.parse(localStorage.getItem('tr_saved_' + k) || 'null'); return j && typeof j.text === 'string' && j.text ? j : null; } catch (_) { return null; } }
+function savedPut(k, text) { try { localStorage.setItem('tr_saved_' + k, JSON.stringify({text, at: Date.now()})); } catch (_) {} }
+function sigOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return s.length + ':' + (h >>> 0).toString(36); }
+// a real buylist file has these columns; a Wi-Fi sign-in page or an error page does not
+function looksLikeBuylist(rows) {
+  const h = (rows && rows.headers) || [];
+  return h.indexOf('Name') !== -1 && (h.indexOf('Market Price') !== -1 || h.indexOf('Market Price (subject to change)') !== -1);
+}
+function fullShape(j) { return !!j && typeof j.salt === 'string' && typeof j.iv === 'string' && typeof j.ct === 'string' && j.it > 0; }
+
+// when was this file last uploaded? GitHub knows (the date of its last commit). The answer is remembered together with the content it belongs to,
+// so the same file never needs asking twice and a rate-limited lookup can still show a date it learned earlier.
+function cachedUpdated(path, sig) { try { const j = JSON.parse(localStorage.getItem('tr_upd_' + path) || 'null'); return j && j.sig === sig && j.ms > 0 ? j.ms : 0; } catch (_) { return 0; } }
+async function commitDate(path, sig) {
+  const known = cachedUpdated(path, sig);
+  if (known) return known;
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
+    let res;
+    try { res = await fetch('https://api.github.com/repos/triplerare/triplerare.github.io/commits?path=' + encodeURIComponent(path) + '&per_page=1', ctl ? {signal: ctl.signal} : undefined); }
+    finally { if (timer) clearTimeout(timer); }
+    if (res.ok) {
+      const d = await res.json();
+      const ms = d && d[0] && d[0].commit && d[0].commit.committer ? Date.parse(d[0].commit.committer.date) : NaN;
+      if (ms > 0) { try { localStorage.setItem('tr_upd_' + path, JSON.stringify({ms, sig})); } catch (_) {} return ms; }
+    }
+  } catch (_) { /* rate limit or offline: no date, and no guessing */ }
+  return 0;
+}
+async function dateLater(path, sig, token) {
+  if (Date.now() - FRESH.dateTried < 600000) return;      // a lookup that failed is not repeated for ten minutes (GitHub limits anonymous lookups)
+  FRESH.dateTried = Date.now();
+  const ms = await commitDate(path, sig);
+  if (ms && token === _loadSeq && sig === FRESH.sig) { FRESH.updated = ms; renderFreshness(); }
+}
+
+function fmtWhen(ms) { return new Date(ms).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}); }
+function fmtClock(ms) { return new Date(ms).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); }
+function whenWord(ms) {
+  const d = new Date(ms);
+  return (d.toDateString() === new Date().toDateString() ? 'at ' : 'on ' + d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' at ') + fmtClock(ms);
+}
+function inSinglesView() {
+  const m = document.getElementById('main-app');
+  return !!selectedTCG && !!m && m.style.display !== 'none' && !m.classList.contains('graded-mode') && getComputedStyle(m).display !== 'none';
+}
+// the "Last updated" line, the warning banner and the refresh button all come from this one place
+function renderFreshness() {
+  if (!inSinglesView()) return;
+  const g = id => document.getElementById(id), meta = g('meta'), note = g('fresh-note');
+  const upd = FRESH.updated, age = upd ? Date.now() - upd : 0, stale = upd > 0 && age > STALE_MS, days = Math.floor(age / 86400000);
+  meta.textContent = upd && !FRESH.plain ? 'Last updated ' + fmtWhen(upd) + ' · Market prices subject to change' : 'Market prices subject to change';
+  const ago = ' It was last updated ' + days + ' day' + (days === 1 ? '' : 's') + ' ago.';
+  let h = '', btn = 'Try again';
+  if (FRESH.failed) {
+    h = FRESH.src === 'saved'
+      ? '<b>Can’t reach the server.</b> This is the list saved on this device ' + whenWord(FRESH.fetchedAt) + '. Prices may have changed since then.'
+      : '<b>Couldn’t check for a newer list.</b> This one was loaded ' + whenWord(FRESH.fetchedAt) + '.';
+    if (stale) h += ago;
+  } else if (stale) {
+    h = '<b>This list was last updated ' + days + ' day' + (days === 1 ? '' : 's') + ' ago.</b> Prices and wanted cards may have changed since then. <span class="fresh-sub">Checked for a newer one ' + whenWord(FRESH.fetchedAt) + '.</span>';
+    btn = 'Check again';
+  }
+  note.hidden = !h;
+  if (h) { g('fresh-msg').innerHTML = h; g('fresh-btn').textContent = btn; }
+  syncRefreshBtn();
+}
+function syncRefreshBtn() {
+  const b = document.getElementById('meta-refresh'), fb = document.getElementById('fresh-btn');
+  const busy = FRESH.checking && FRESH.manual;
+  if (b) { b.classList.toggle('busy', busy); b.setAttribute('aria-busy', busy ? 'true' : 'false'); }
+  if (fb) fb.disabled = FRESH.checking;
+}
+// is somebody in the middle of typing in the list (a quantity, a vendor price)? then a refresh waits until they are done
+function tableBusy() {
+  const tb = document.getElementById('tbody'); if (!tb) return false;
+  const a = document.activeElement;
+  return !!(a && a.tagName === 'INPUT' && tb.contains(a));
+}
+function recheck(why) {
+  if (!inSinglesView() || FRESH.checking || document.visibilityState === 'hidden') return;
+  if (why !== 'manual' && why !== 'online' && Date.now() - FRESH.lastTry < 30000) return;
+  if (why !== 'manual' && tableBusy()) { FRESH.deferred = true; return; }
+  FRESH.deferred = false;
+  loadBuylist({keep: true, manual: why === 'manual'});
+}
+function onResume(why) {
+  if (document.visibilityState === 'hidden') return;
+  if (inSinglesView()) recheck(why);
+  else markTileAvailability();          // on the start screen: re-read which games are open
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onResume('resume'); });
+window.addEventListener('pageshow', e => { if (e.persisted) onResume('resume'); });
+window.addEventListener('online', () => onResume('online'));
+setInterval(() => { if (document.visibilityState === 'visible') onResume('timer'); }, 5 * 60 * 1000);
+document.getElementById('meta-refresh').addEventListener('click', () => recheck('manual'));
+document.getElementById('fresh-btn').addEventListener('click', () => recheck('manual'));
+document.addEventListener('focusout', () => { if (FRESH.deferred) setTimeout(() => { if (FRESH.deferred && !tableBusy()) recheck('timer'); }, 400); });
+
 // --- LOAD CSV --------------------------------
 const TCG_MAP = {'Pok\u00e9mon':'pokemon','One Piece':'onepiece','Lorcana':'lorcana','Magic: The Gathering':'riftbound','Other':'riftbound'};
 
@@ -2319,9 +2663,8 @@ const TILE_MIN_TOTAL = 5000;
 const UNAVAILABLE_TCG = {};
 async function markTileAvailability() {
   try {
-    const res = await fetch('buylist.csv?v=' + Date.now());
-    if (!res.ok) return;                                    // can't tell: leave every tile open
-    const rows = parseCSV(await res.text());
+    const rows = parseCSV(await fetchFresh('buylist.csv'));  // can't reach it: leave every tile as it is
+    if (!looksLikeBuylist(rows)) return;                     // not our file (a Wi-Fi sign-in page, say): leave every tile as it is
     const totals = {pokemon:0, onepiece:0, lorcana:0, riftbound:0};
     let seen = 0;
     rows.forEach(row => {
@@ -2331,44 +2674,68 @@ async function markTileAvailability() {
       if (!row['Name'] || !tcg || price < (tcg === 'pokemon' ? 3.0 : 1.0) || (price < 20.0 && qty <= 3)) return;
       totals[tcg] += price * qty; seen++;
     });
-    if (!seen) return;                                      // empty/odd file: leave every tile open
+    if (!seen) return;                                      // empty/odd file: leave every tile as it is
     document.querySelectorAll('.tcg-btn[data-tcg]').forEach(btn => {
-      const t = btn.dataset.tcg;
-      if (totals[t] >= TILE_MIN_TOTAL) return;
+      const t = btn.dataset.tcg, tag = btn.querySelector('.tcg-tag');
+      if (totals[t] >= TILE_MIN_TOTAL) {                    // enough on the list: open (and re-opened if it was crossed out earlier)
+        if (btn.classList.contains('off')) {
+          btn.classList.remove('off'); btn.removeAttribute('aria-disabled'); delete UNAVAILABLE_TCG[t];
+          if (btn.dataset.lbl) btn.setAttribute('aria-label', btn.dataset.lbl); else btn.removeAttribute('aria-label');
+          if (tag && btn.dataset.tag != null) { tag.textContent = btn.dataset.tag; tag.className = btn.dataset.tagCls; }
+          const x = btn.querySelector('.tcg-x'); if (x) x.remove();
+        }
+        return;
+      }
+      if (!btn.classList.contains('off')) { btn.dataset.lbl = btn.getAttribute('aria-label') || ''; if (tag) { btn.dataset.tag = tag.textContent; btn.dataset.tagCls = tag.className; } }
       UNAVAILABLE_TCG[t] = true;
       btn.classList.add('off');
       btn.setAttribute('aria-disabled', 'true');
       const name = (btn.querySelector('.tcg-name') || {}).textContent || 'This game';
       btn.setAttribute('aria-label', name + ' \u2013 back soon');
-      const tag = btn.querySelector('.tcg-tag');
       if (tag) { tag.textContent = 'Check back'; tag.className = 'tcg-tag dim'; }
       if (!btn.querySelector('.tcg-x')) {
         const x = document.createElement('span'); x.className = 'tcg-x'; x.setAttribute('aria-hidden', 'true');
         x.innerHTML = '<span>Back soon</span>'; btn.appendChild(x);
       }
     });
-  } catch (e) { /* leave every tile open */ }
+  } catch (e) { /* leave every tile as it is */ }
 }
 markTileAvailability();
 
 // --- FULL ACCESS: password unlocks buylist_full.enc (the complete Pokemon list, $0.75+) ---
-let FULL_MODE = false, FULL_TEXT = null, _fullTried = false;
+let FULL_MODE = false, FULL_TEXT = null, FULL_RAW = '', FULL_PW = null;
+// Fetches the encrypted list (fresh from the server; the copy saved on this device only if the server cannot be reached) and decrypts it.
+// Resolves {text, raw, saved, at}. Rejects with .code = 'wrong' (bad password) | 'missing' (no such file) | 'offline' (no server and nothing saved).
 async function decryptFull(pw) {
-  const res = await fetch('buylist_full.enc?v=' + Date.now());
-  if (!res.ok) { const e = new Error('missing'); e.code = 'missing'; throw e; }
-  let j; try { j = await res.json(); } catch (_) { const e = new Error('missing'); e.code = 'missing'; throw e; }
+  let raw = '', saved = false, at = Date.now(), j = null;
+  try {
+    raw = await fetchFresh('buylist_full.enc');
+    try { j = JSON.parse(raw); } catch (_) { j = null; }
+    if (!fullShape(j)) { const e = new Error('not the full list'); e.notList = true; throw e; }
+  } catch (e) {
+    if (e && e.status === 404) { const m = new Error('missing'); m.code = 'missing'; throw m; }
+    const sv = savedGet('full');
+    try { j = sv ? JSON.parse(sv.text) : null; } catch (_) { j = null; }
+    if (!sv || !fullShape(j)) { const code = e && e.notList ? 'missing' : 'offline', m = new Error(code); m.code = code; throw m; }
+    raw = sv.text; saved = true; at = sv.at;
+  }
+  if (raw === FULL_RAW && FULL_TEXT != null) return {text: FULL_TEXT, raw, saved, at};   // same file as last time: no need to decrypt it again
   const u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: u(j.salt), iterations: j.it, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-  try {
-    return new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u(j.iv)}, key, u(j.ct)));
-  } catch (_) { const e = new Error('wrong'); e.code = 'wrong'; throw e; }
+  let text;
+  try { text = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u(j.iv)}, key, u(j.ct))); }
+  catch (_) { const e = new Error('wrong'); e.code = 'wrong'; throw e; }
+  if (!saved) savedPut('full', raw);
+  return {text, raw, saved, at};
 }
 function updateFullUI() {
   const note = document.getElementById('full-note'), lk = document.getElementById('staff-lock');
   if (note) note.hidden = !FULL_MODE;
   if (lk) { lk.classList.toggle('on', FULL_MODE); lk.setAttribute('aria-label', FULL_MODE ? 'Lock full buylist' : 'Staff access'); lk.title = FULL_MODE ? 'Lock full buylist' : ''; }
   syncQtyUI();
+  syncBar(true);
+  syncTools();
 }
 // Quantities are only for the unlocked view. On the public list nothing about them is on the page: no column, legend or sort option.
 function syncQtyUI() {
@@ -2402,17 +2769,18 @@ async function submitUnlock(ev) {
   if (!pw) { err.textContent = 'Enter the password.'; return; }
   btn.disabled = true; btn.textContent = 'Checking\u2026'; err.textContent = '';
   try {
-    FULL_TEXT = await decryptFull(pw); FULL_MODE = true;
+    const r = await decryptFull(pw);
+    FULL_TEXT = r.text; FULL_RAW = r.raw; FULL_PW = pw; FULL_MODE = true;
     try { sessionStorage.setItem('tr_full', pw); } catch (_) {}
-    closeUnlock(); updateFullUI(); toast('Full buylist unlocked', 'ok'); loadBuylist();
+    closeUnlock(); updateFullUI(); toast('Full buylist unlocked', 'ok'); loadBuylist({fullInfo: r});
   } catch (e) {
-    err.textContent = e.code === 'wrong' ? 'Wrong password.' : e.code === 'missing' ? 'The full list has not been uploaded yet.' : 'Could not unlock. Try again.';
+    err.textContent = e.code === 'wrong' ? 'Wrong password.' : e.code === 'missing' ? 'The full list has not been uploaded yet.' : e.code === 'offline' ? 'Could not reach the server. Check your signal and try again.' : 'Could not unlock. Try again.';
     document.getElementById('unlock-pw').select();
   }
   btn.disabled = false; btn.textContent = 'Unlock';
 }
 function lockFull() {
-  FULL_MODE = false; FULL_TEXT = null;
+  FULL_MODE = false; FULL_TEXT = null; FULL_RAW = ''; FULL_PW = null;
   try { sessionStorage.removeItem('tr_full'); } catch (_) {}
   updateFullUI(); toast('Full buylist locked'); loadBuylist();
 }
@@ -2434,58 +2802,103 @@ function recFromRow(row) {
   }
   const { cardName, cardNum, setName } = parseName(name);
   const img = safeCardImg(row['Image'] || row['Image URL'] || row['Image Link'] || row['Image Url'] || '');
-  return { name: cardName, num: cardNum, set: setName, qty, price, tcg, full: name, img, printing: row['Printing'] || '' };
+  return { name: cardName, num: cardNum, set: setName, qty, price, tcg, full: name, img, printing: row['Printing'] || '', wp: FULL_MODE ? cleanPrice(row['We Pay'] || '') : 0 };
 }
 
-async function loadBuylist() {
-  // start every load clean, so switching games never leaves old sets / searches behind
-  const sf = document.getElementById('set-filter');
-  sf.innerHTML = '<option value="">All sets</option>';
-  document.getElementById('search').value = '';
-  document.getElementById('sort-select').value = 'price-desc';   // singles buylist opens sorted by market price, high to low
-  activeSetGroup = null;
-  document.getElementById('match-count').textContent = '';
-  sortCol = null; sortDir = -1;
-  document.getElementById('meta').textContent = 'Loading buylist\u2026';
-  document.getElementById('loading').innerHTML = '<div class="spinner"></div><span>Loading buylist&hellip;</span>';
-  document.getElementById('loading').style.display = '';
-  document.getElementById('main-table').style.display = 'none';
-  document.getElementById('no-results').style.display = 'none';
-
-  if (!_fullTried) {            // already unlocked earlier in this browser tab? stay unlocked after a refresh
-    _fullTried = true;
-    try { const pw = sessionStorage.getItem('tr_full'); if (pw) { FULL_TEXT = await decryptFull(pw); FULL_MODE = true; } }
-    catch (_) { try { sessionStorage.removeItem('tr_full'); } catch (__) {} }
-    updateFullUI();
+let _setGroupName = {};
+let _loadSeq = 0;
+// Loads (or, with {keep:true}, refreshes in place) the buylist. A refresh leaves the search, sort, set filter and scroll position alone.
+async function loadBuylist(opts) {
+  opts = opts || {};
+  const keep = !!opts.keep, my = ++_loadSeq, g = id => document.getElementById(id);
+  const sf = g('set-filter'), keepSet = keep ? sf.value : '';
+  if (!keep) {
+    // a normal load starts clean, so switching games never leaves old sets / searches behind
+    sf.innerHTML = '<option value="">All sets</option>';
+    g('search').value = '';
+    g('sort-select').value = 'price-desc';   // singles buylist opens sorted by market price, high to low
+    activeSetGroup = null;
+    g('match-count').textContent = '';
+    sortCol = null; sortDir = -1;
+    if (inSinglesView()) g('meta').textContent = 'Loading buylist…';
+    g('loading').innerHTML = '<div class="spinner"></div><span>Loading buylist&hellip;</span>';
+    g('loading').style.display = '';
+    g('main-table').style.display = 'none';
+    g('no-results').style.display = 'none';
+    g('fresh-note').hidden = true;
   }
+  FRESH.checking = true; FRESH.manual = !!opts.manual; FRESH.lastTry = Date.now(); syncRefreshBtn();
   try {
-    let text;
-    if (FULL_MODE && FULL_TEXT) text = FULL_TEXT;
-    else {
-      const res = await fetch('buylist.csv?v=' + Date.now());
-      if (!res.ok) throw new Error('Could not load buylist.csv');
-      text = await res.text();
+    // unlocked earlier in this browser tab? stay unlocked after a refresh
+    let fullInfo = opts.fullInfo || null;
+    if (!FULL_MODE) {
+      let pw = null; try { pw = sessionStorage.getItem('tr_full'); } catch (_) {}
+      if (pw) {
+        try { fullInfo = await decryptFull(pw); FULL_TEXT = fullInfo.text; FULL_RAW = fullInfo.raw; FULL_PW = pw; FULL_MODE = true; updateFullUI(); }
+        catch (e) { fullInfo = null; if (e && e.code === 'wrong') { try { sessionStorage.removeItem('tr_full'); } catch (_) {} } }
+      }
+      if (my !== _loadSeq) return;
     }
 
-    // Parse CSV into pre-filtered records by TCG
+    // 1) the list text: from the server, or (only if the server cannot be reached) the copy saved on this device
+    let text = '', rows = null, src = 'net', at = Date.now(), sig = '', path = 'buylist.csv', lockedNow = false;
+    if (FULL_MODE) {
+      path = 'buylist_full.enc';
+      if (!fullInfo) {
+        try { fullInfo = await decryptFull(FULL_PW); FULL_TEXT = fullInfo.text; FULL_RAW = fullInfo.raw; }
+        catch (e) {
+          if (e && e.code === 'wrong') {          // the staff password was changed after this tab unlocked
+            FULL_MODE = false; FULL_TEXT = null; FULL_PW = null; FULL_RAW = '';
+            try { sessionStorage.removeItem('tr_full'); } catch (_) {}
+            updateFullUI(); lockedNow = true; path = 'buylist.csv';
+          } else fullInfo = {text: FULL_TEXT, raw: FULL_RAW, saved: true, at: FRESH.fetchedAt || at, kept: true};   // no signal and nothing saved: keep what this tab already has
+        }
+      }
+      if (FULL_MODE) { text = FULL_TEXT; sig = sigOf(FULL_RAW); src = fullInfo.kept ? 'kept' : fullInfo.saved ? 'saved' : 'net'; at = fullInfo.at; }
+      if (my !== _loadSeq) return;
+    }
+    if (!FULL_MODE) {
+      try {
+        const t = await fetchFresh('buylist.csv'), r = parseCSV(t);
+        if (!looksLikeBuylist(r)) throw new Error('That is not the buylist file');
+        text = t; rows = r; src = 'net'; at = Date.now();
+        if (r.length) savedPut('pub', t);
+      } catch (e) {
+        const sv = savedGet('pub'), r = sv ? parseCSV(sv.text) : null;
+        if (!r || !looksLikeBuylist(r)) throw e;
+        text = sv.text; rows = r; src = 'saved'; at = sv.at;
+      }
+      sig = sigOf(text);
+      if (my !== _loadSeq) return;
+    }
+
+    // refreshing and nothing new on the server: leave the list exactly as it is
+    if (keep && sig === FRESH.sig && path === FRESH.path) {
+      if (src === 'net') { FRESH.src = 'net'; FRESH.failed = false; FRESH.fetchedAt = at; } else FRESH.failed = true;   // could not reach the server: what is on screen stays, and says so
+      renderFreshness();
+      if (!FRESH.updated) dateLater(path, sig, my);
+      if (opts.manual) toast(FRESH.failed ? 'Could not reach the server, so this is the list from earlier' : 'You have the newest list', 'info');
+      return;
+    }
+
+    // 2) records by game
     _allRecordsByTCG = {};
-    const rows = parseCSV(text);
-    rows.forEach(row => {
+    (rows || parseCSV(text)).forEach(row => {
       const rec = recFromRow(row);
       if (!rec) return;
       if (!_allRecordsByTCG[rec.tcg]) _allRecordsByTCG[rec.tcg] = [];
       _allRecordsByTCG[rec.tcg].push(rec);
     });
-
     // Sort each TCG by set then number
     Object.values(_allRecordsByTCG).forEach(arr => {
       arr.sort((a, b) => { const sc = a.set.localeCompare(b.set); return sc !== 0 ? sc : numSortKey(a.num) - numSortKey(b.num); });
     });
 
     // Load records for the selected TCG
+    applyMoves();
     const tcgRecords = _allRecordsByTCG[selectedTCG] || [];
     ALL_RECORDS = tcgRecords;
-    loadChanges(tcgRecords);
+    loadChanges(tcgRecords, keep);
     ALL_SETS = [...new Set(tcgRecords.map(r => r.set))].sort();
 
     // Compute top sets by total qty
@@ -2497,64 +2910,74 @@ async function loadBuylist() {
       setStats[k].totalQty  += r.qty;
       setStats[k].cardCount += 1;
     });
+    _setGroupName = {}; Object.keys(setStats).forEach(k => { _setGroupName[k] = setStats[k].name; });
+    if (activeSetGroup && !setStats[activeSetGroup]) activeSetGroup = null;     // that set is no longer on the list
     const topSets = Object.entries(setStats)
       .sort((a, b) => b[1].totalQty - a[1].totalQty)
       .slice(0, 3);
     renderTopSets(topSets);
 
+    // what the page now knows about this copy of the list
+    if (sig !== FRESH.sig || path !== FRESH.path) { FRESH.updated = cachedUpdated(path, sig); FRESH.dateTried = 0; }
+    FRESH.path = path; FRESH.sig = sig; FRESH.src = src; FRESH.failed = src !== 'net'; FRESH.fetchedAt = at; FRESH.plain = !tcgRecords.length;
+
     // Show which TCG buylist is loaded
-    const tcgLabels = {'pokemon':'Pok\u00e9mon Buylist','onepiece':'One Piece Buylist','lorcana':'Lorcana Buylist','riftbound':'Riftbound / MTG Buylist'};
-    const indicator = document.getElementById('tcg-indicator');
+    const tcgLabels = {'pokemon':'Pokémon Buylist','onepiece':'One Piece Buylist','lorcana':'Lorcana Buylist','riftbound':'Riftbound / MTG Buylist'};
+    const indicator = g('tcg-indicator');
     if (indicator) indicator.textContent = tcgLabels[selectedTCG] || '';
 
     // If no cards for this TCG, show friendly message
     if (!tcgRecords.length) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('main-table').style.display = 'none';
-      document.getElementById('meta').textContent = 'Market prices subject to change';
-      document.getElementById('disp-cards').textContent = '0';
-      document.getElementById('disp-sets').textContent = '0';
-      document.getElementById('disp-value').textContent = '-';
-      document.getElementById('no-results').style.display = 'block';
-      document.getElementById('no-results').innerHTML = '<div class="empty-state"><div class="empty-title">No buylist available yet</div><p>We are still building our ' + esc(tcgLabels[selectedTCG]||'') + '. Check back soon or <a href="https://www.instagram.com/legalrips/" target="_blank" rel="noopener">DM us on Instagram</a> for a custom offer.</p></div>';
+      g('loading').style.display = 'none';
+      g('main-table').style.display = 'none';
+      g('disp-cards').textContent = '0';
+      g('disp-sets').textContent = '0';
+      g('disp-value').textContent = '-';
+      g('no-results').style.display = 'block';
+      g('no-results').innerHTML = '<div class="empty-state"><div class="empty-title">No buylist available yet</div><p>We are still building our ' + esc(tcgLabels[selectedTCG]||'') + '. Check back soon or <a href="https://www.instagram.com/legalrips/" target="_blank" rel="noopener">DM us on Instagram</a> for a custom offer.</p></div>';
+      renderFreshness();
       return;
     }
 
     // Populate set dropdown
+    sf.innerHTML = '<option value="">All sets</option>';
     ALL_SETS.forEach(s => {
       const o = document.createElement('option');
       o.value = s; o.textContent = s;
       sf.appendChild(o);
     });
+    if (keep && keepSet && ALL_SETS.indexOf(keepSet) !== -1) sf.value = keepSet;
 
-    // Fetch last commit date for buylist.csv from GitHub API
-    try {
-      const ghRes = await fetch('https://api.github.com/repos/triplerare/triplerare.github.io/commits?path=buylist.csv&per_page=1');
-      if (ghRes.ok) {
-        const ghData = await ghRes.json();
-        if (ghData.length > 0) {
-          const commitDate = new Date(ghData[0].commit.committer.date);
-          const formatted = commitDate.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
-          document.getElementById('meta').textContent = `Last updated ${formatted} \u00b7 Market prices subject to change`;
-        } else {
-          document.getElementById('meta').textContent = `Market prices subject to change`;
-        }
-      } else {
-        throw new Error('GitHub API error');
-      }
-    } catch(e) {
-      // GitHub API unavailable (rate limit, offline): do not invent a date, just show the standing note
-      document.getElementById('meta').textContent = `Market prices subject to change`;
-    }
+    g('loading').style.display = 'none';
+    g('main-table').style.display = '';
+    if (keep) applyFilters(true, true, true); else applyFilters();
+    renderFreshness();
+    if (!FRESH.updated) dateLater(path, sig, my);       // the "Last updated" date appears as soon as GitHub answers
 
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('main-table').style.display = '';
-    applyFilters();
-
-  } catch(e) {
-    document.getElementById('loading').innerHTML = '<div class="load-error"><strong>Could not load buylist.csv</strong><span>Make sure buylist.csv is in the same folder as index.html</span></div>';
+    // a sell list started earlier follows the new prices
+    const moved = refreshCartRecords();
+    if (lockedNow) toast('The staff password changed, so the full list is locked again', 'info');
+    else if (keep) toast(moved ? 'Buylist updated. Prices on your sell list changed.' : 'Buylist updated', 'info');
+    else if (moved) toast('Prices on your sell list were updated', 'info');
+  } catch (e) {
+    if (my !== _loadSeq) return;
+    if (keep) { FRESH.failed = true; renderFreshness(); if (opts.manual) toast('Could not reach the server', 'info'); return; }   // a refresh that fails leaves the list on screen alone
+    g('loading').innerHTML = '<div class="load-error"><strong>Could not load buylist.csv</strong><span>Make sure buylist.csv is in the same folder as index.html</span><button type="button" class="btn btn-ghost" onclick="loadBuylist()">Try again</button></div>';
     console.error(e);
+  } finally {
+    if (my === _loadSeq) { FRESH.checking = false; syncRefreshBtn(); }
   }
+}
+
+// a sell list started earlier keeps its cards and quantities but takes the newest market prices
+function refreshCartRecords() {
+  const keys = Object.keys(cart); if (!keys.length) return 0;
+  const idx = new Map();
+  Object.values(_allRecordsByTCG).forEach(arr => arr.forEach(r => idx.set(cartKey(r), r)));
+  let moved = 0;
+  keys.forEach(k => { const nr = idx.get(k); if (!nr) return; if (nr.price !== cart[k].r.price) moved++; cart[k].r = nr; });
+  if (moved) { renderCart(); if (document.getElementById('list-modal').classList.contains('open')) renderListModal(); }
+  return moved;
 }
 
 // --- FILTERS & SORT --------------------------
@@ -2581,7 +3004,7 @@ function updateSortUI(sk) {
   });
 }
 
-function applyFilters(fromHeader, fromBanner) {
+function applyFilters(fromHeader, fromBanner, quiet) {
   const q      = document.getElementById('search').value.toLowerCase().trim();
   const setVal = document.getElementById('set-filter').value.toLowerCase();
   const sortVal= document.getElementById('sort-select').value;
@@ -2593,6 +3016,12 @@ function applyFilters(fromHeader, fromBanner) {
     const ms = activeSetGroup ? setGroupKey(r.set) === activeSetGroup : (!setVal || r.set.toLowerCase() === setVal);
     return mq && ms;
   });
+  const starOnly = TOOLS && STAR_ONLY;
+  if (starOnly) rows = rows.filter(r => STARS.has(starKey(r)));
+  const before = rows.length;
+  if (MINP > 0) rows = rows.filter(r => r.price >= MINP);
+  const hiddenNow = before - rows.length;
+  if (hiddenNow !== _minpHidden) { _minpHidden = hiddenNow; syncBar(true); }
 
   const sk = sortCol || sortVal;
   const d  = sortCol ? sortDir : -1;
@@ -2612,11 +3041,12 @@ function applyFilters(fromHeader, fromBanner) {
   document.getElementById('disp-sets').textContent  = new Set(rows.map(r=>r.set)).size;
   document.getElementById('disp-value').textContent = rows.length ? money(tv) : '-';
   syncSetFilterUI(rows.length);
-  if (fromBanner) { const tb = document.querySelector('#main-table tbody'); if (tb) { tb.classList.remove('flash-in'); void tb.offsetWidth; tb.classList.add('flash-in'); } }
-  document.getElementById('match-count').textContent = (q||setVal||activeSetGroup) ? rows.length+' result'+(rows.length!==1?'s':'') : '';
+  if (fromBanner && !quiet) { const tb = document.querySelector('#main-table tbody'); if (tb) { tb.classList.remove('flash-in'); void tb.offsetWidth; tb.classList.add('flash-in'); } }
+  document.getElementById('match-count').textContent = [(q||setVal||activeSetGroup||starOnly) ? rows.length+' result'+(rows.length!==1?'s':'') : '', MINP > 0 && hiddenNow ? hiddenNow + ' hidden under ' + minpText(MINP) : ''].filter(Boolean).join(' \u00b7 ');
   const nr = document.getElementById('no-results');
-  if (!rows.length) nr.textContent = 'No cards match your search.';
+  if (!rows.length) nr.textContent = hiddenNow ? 'No cards at ' + minpText(MINP) + ' or more match. Lower the minimum price to see more.' : starOnly && !starsHere() ? 'No starred cards yet. Tap the star on a card to add it to your hunt list.' : starOnly ? 'No starred cards match.' : 'No cards match your search.';
   nr.style.display = rows.length ? 'none' : 'block';
+  syncHunt();
 }
 
 // --- TABLE RENDER ----------------------------
@@ -2624,8 +3054,10 @@ function applyFilters(fromHeader, fromBanner) {
 let _renderedRows = [];
 
 function renderTable(rows, sk) {
+  const pcKeep = pcSnapshot(); PC = null;
   _renderedRows = rows;
   if (window.imagesSync) imagesSync();
+  const bt = TOOLS ? boughtToday() : null;
   const grouped = ['set-num','set','num'].includes(sk) || !sk;
   let prevSet = null, h = '';
   rows.forEach((r, idx) => {
@@ -2637,22 +3069,30 @@ function renderTable(rows, sk) {
     // rarity marks, like the real cards: dot = 1-4, diamond = 5-9, star = 10+
     const tier = r.qty>=10 ? 'hi' : r.qty>=5 ? 'mid' : 'lo';
     const shape = tier==='hi' ? 'star' : tier==='mid' ? 'diamond' : 'dot';
-    h += `<tr${dc}>
+    h += `<tr${dc}${TOOLS ? ' data-r="' + idx + '"' : ''}>
       <td class="td-set${showSet?'':' is-repeat'}"><span class="set-label">${esc(r.set)}</span></td>
       <td class="td-num${r.num?'':' no-num'}">${esc(r.num)||'-'}</td>
-      <td class="td-name">${window.cardNameHTML ? cardNameHTML(r, idx) : esc(r.name)}</td>
-      <td class="td-price${pt}" data-i="${idx}">${priceCellHTML(r)}</td>
+      <td class="td-name">${window.cardNameHTML ? cardNameHTML(r, idx) : esc(r.name)}${bt ? btHTML(bt.get(starKey(r))) : ''}</td>
+      <td class="td-price${pt}${r.mv ? ' has-mv' : ''}" data-i="${idx}"${r.mv ? ' title="' + escAttr(mvText(r)) + '"' : ''}>${priceCellHTML(r)}</td>
       ${FULL_MODE ? `<td class="td-qty q-${tier}"><svg class="rar" aria-hidden="true"><use href="#r-${shape}"/></svg><span>${r.qty||'-'}</span></td>` : ''}
       <td class="td-add">
         <div class="add-row">
-          <input class="qty-input" type="number" min="1" max="${MAX_ADD}" value="1" inputmode="numeric" aria-label="Quantity to sell">
+          ${TOOLS ? toolBtns(r, idx) : ''}<input class="qty-input" type="number" min="1" max="${MAX_ADD}" value="1" inputmode="numeric" aria-label="Quantity to sell">
           <button class="add-btn" data-idx="${idx}" onclick="addToCartByIdx(this)">Add</button>
         </div>
       </td>
     </tr>`;
   });
   document.getElementById('tbody').innerHTML = h;
+  syncMoveLegend();
+  pcRestore(pcKeep);
 }
+// tap (or click) a price to read the details: the arrow (if it has one) and, on the unlocked list, what the profit line means
+document.getElementById('tbody').addEventListener('click', e => {
+  const td = e.target.closest && e.target.closest('td.td-price'); if (!td) return;
+  const r = _renderedRows[+td.dataset.i], t = r && tapText(r);
+  if (t) toast(t, 'info', t.length > 100 ? 7000 : 4000);
+});
 
 // --- PERCENT OF MARKET -----------------------
 // Sourcing helper: show every price at a chosen percent of market (the most you can pay a vendor and still profit).
@@ -2665,10 +3105,56 @@ function centsStr(c) {   // whole cents -> "$1,234.56" (plain integer maths: fas
   return '$' + (d >= 1000 ? String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : d) + '.' + (m < 10 ? '0' : '') + m;
 }
 function pctMoney(price) { return PCT >= 100 ? money(price) : centsStr(pctCents(price)); }
+// Price movement since the last update: compares each card with buylist_prev.csv and flags only clear moves (7% and at least $1).
+const MOVE_PCT = 0.07, MOVE_MIN = 1;
+let _prevMap = null;
+function moveOf(r) {
+  const pv = _prevMap && _prevMap.get(CH_KEY(r));
+  if (!(pv > 0) || !(r.price > 0)) return null;
+  const d = r.price - pv;
+  if (Math.abs(d) < MOVE_MIN - 1e-9 || Math.abs(d) / pv < MOVE_PCT - 1e-9) return null;
+  return {dir: d > 0 ? 1 : -1, d, pv};
+}
+function mvText(r) {
+  const m = r.mv; if (!m) return '';
+  return 'Market price ' + (m.dir > 0 ? 'up ' : 'down ') + Math.round(Math.abs(m.d) / m.pv * 100) + '% since the last update (was ' + money(m.pv) + ', now ' + money(r.price) + ')';
+}
+function mvHTML(r) { return r.mv ? `<i class="mv ${r.mv.dir > 0 ? 'up' : 'dn'}" role="img" aria-label="${escAttr(mvText(r))}"></i>` : ''; }
+function applyMoves() {      // sets r.mv on every record; true when anything changed
+  let changed = false;
+  Object.values(_allRecordsByTCG).forEach(arr => arr.forEach(r => {
+    const m = moveOf(r), h = r.mv;
+    if (!!m !== !!h || (m && (m.dir !== h.dir || m.pv !== h.pv))) changed = true;
+    r.mv = m;
+  }));
+  return changed;
+}
+function setPrevRows(rows) {
+  const m = new Map();
+  rows.forEach(row => {
+    const nm = row['Name']; if (!nm) return;
+    const p = cleanPrice(row['Market Price'] || row['Market Price (subject to change)'] || '');
+    if (p > 0) m.set((nm + '|' + (row['Printing'] || '')).toLowerCase(), p);
+  });
+  _prevMap = m.size ? m : null;
+  if (applyMoves()) repaintMoves();
+}
+function repaintMoves() {
+  document.querySelectorAll('#tbody td.td-price').forEach(td => {
+    const r = _renderedRows[+td.dataset.i]; if (!r || !(r.price > 0)) return;
+    td.innerHTML = priceCellHTML(r);
+    td.classList.toggle('has-mv', !!r.mv);
+    if (r.mv) td.title = mvText(r); else td.removeAttribute('title');
+  });
+  syncMoveLegend();
+}
+function syncMoveLegend() { const lg = document.getElementById('lg-mv'); if (lg) lg.hidden = !_renderedRows.some(r => r.mv); }
 function priceCellHTML(r) {
   if (!(r.price > 0)) return '-';
-  if (PCT >= 100) return money(r.price);
-  return `<span class="p-main">${centsStr(pctCents(r.price))}</span><span class="p-ref">of ${centsStr(Math.round(r.price * 100))}</span>`;
+  const mv = mvHTML(r);
+  if (PCT >= 100) return mv + money(r.price);
+  const c = pctCents(r.price);
+  return `<span class="p-main">${mv}${centsStr(c)}</span><span class="p-ref">of ${centsStr(Math.round(r.price * 100))}</span>${FULL_MODE ? mgHTML(r, c) : ''}`;
 }
 function setPct(v, fromTyping, lazy) {
   let n = Number(v); if (!Number.isFinite(n)) return;
@@ -2683,29 +3169,61 @@ function paintPctNow() {   // the list cells and the "what changed" panel, alway
   document.querySelectorAll('#tbody td.td-price').forEach(td => {
     const r = _renderedRows[+td.dataset.i]; if (!r || !(r.price > 0)) return;
     const m = on ? td.firstElementChild : null;
-    if (m && m.className === 'p-main' && m.firstChild) { const s = centsStr(pctCents(r.price)); if (m.firstChild.nodeValue !== s) m.firstChild.nodeValue = s; }   // already showing a percent: just swap the number
-    else td.innerHTML = priceCellHTML(r);
+    if (m && m.className === 'p-main' && m.lastChild && m.lastChild.nodeType === 3) {   // already showing a percent: just swap the number
+      const c = pctCents(r.price), s = centsStr(c); if (m.lastChild.nodeValue !== s) m.lastChild.nodeValue = s;
+      if (FULL_MODE) paintMg(td, r, c);
+    } else td.innerHTML = priceCellHTML(r);
   });
   chRefresh();
+  pcUpdate();
 }
 function paintPctSoon() {   // while a finger or mouse is dragging the slider, redraw a long list at most ~12 times a second
   if (_pctTimer) return;
   const wait = _pctLast + 80 - performance.now();
   if (wait <= 0) paintPctNow(); else _pctTimer = setTimeout(paintPctNow, wait);
 }
+// Minimum price: cards whose market price is under this many dollars are left off the list (0 = show everything).
+let MINP = 0;
+try { const v = parseFloat(localStorage.getItem('tr_minp')); if (v > 0 && v <= 100000) MINP = v; } catch (e) {}
+let _minpHidden = 0;
+function minpText(v) { return '$' + (Math.round(v * 100) % 100 ? v.toFixed(2) : String(Math.round(v))); }   // 5 -> "$5", 2.5 -> "$2.50"
 function applyPct(keepTyped, initial, lazy) {
-  const g = id => document.getElementById(id), on = PCT < 100;
+  syncBar(keepTyped);
+  if (initial) return;
+  if (lazy) paintPctSoon(); else paintPctNow();
+}
+function syncBar(keepTyped) {
+  const g = id => document.getElementById(id), on = PCT < 100, mOn = MINP > 0;
   g('th-price-t').textContent = on ? 'Price at ' + PCT + '%' : 'Market price';
-  g('pct-bar').classList.toggle('on', on);
-  g('pct-sum').innerHTML = on ? `Prices at <b>${PCT}%</b> of market` : 'Show prices as a % of market';
-  g('pct-reset').hidden = !on;
+  g('pct-bar').classList.toggle('on', on || mOn);
+  g('pct-sum').innerHTML = on && mOn ? `<b>${PCT}%</b> of market &middot; under <b>${minpText(MINP)}</b> hidden` : on ? `Prices at <b>${PCT}%</b> of market` : mOn ? `Hiding cards under <b>${minpText(MINP)}</b>` : 'Show prices as a % of market';
+  g('pct-reset').hidden = !(on || mOn);
+  const mi = g('minp-num'); if (!keepTyped) mi.value = mOn ? String(MINP) : '';
+  document.querySelectorAll('.minp-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === MINP)));
   const rg = g('pct-range'); rg.value = PCT; rg.style.setProperty('--p', PCT / 100); rg.setAttribute('aria-valuetext', PCT + '% of market');
   if (!keepTyped) g('pct-num').value = PCT;
   g('pct-down').disabled = PCT <= 0; g('pct-up').disabled = PCT >= 100;
   document.querySelectorAll('.pct-chip').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === PCT)));
-  g('pct-note').textContent = on ? `Every price below is ${PCT}% of the card\u2019s market price, rounded down to the cent. Display only: your sell list and its totals are not affected.` : 'Move the slider to see every card at a percent of its market price.';
-  if (initial) return;
-  if (lazy) paintPctSoon(); else paintPctNow();
+  g('pct-note').textContent = (on ? `Every price below is ${PCT}% of the card\u2019s market price, rounded down to the cent. Display only: your sell list and its totals are not affected.` : 'Move the slider to see every card at a percent of its market price.')
+    + (FULL_MODE && on ? ' The small line under each price is your profit if the buyer pays their price (green = profit, red = loss), and that profit as a percent of the buyer\u2019s price.' : '')
+    + (mOn ? ` Cards with a market price under ${minpText(MINP)} are hidden${_minpHidden ? ' (' + _minpHidden + ' right now)' : ''}.` : '');
+}
+let _minpTimer = 0;
+function setMinp(v, fromTyping) {
+  let n = Number(v); if (!Number.isFinite(n) || n < 0) n = 0;
+  MINP = Math.min(100000, Math.round(n * 100) / 100);
+  try { localStorage.setItem('tr_minp', String(MINP)); } catch (e) {}
+  syncBar(fromTyping);
+  clearTimeout(_minpTimer);
+  const go = () => { if (document.getElementById('tbody') && ALL_RECORDS.length) applyFilters(true, true, true); chRefresh(); };
+  if (fromTyping) _minpTimer = setTimeout(go, 160); else go();
+}
+function resetBar() {      // the bar's Reset: back to market price, nothing hidden
+  const hadMin = MINP > 0;
+  PCT = 100; MINP = 0;
+  try { localStorage.setItem('tr_pct', '100'); localStorage.setItem('tr_minp', '0'); } catch (e) {}
+  syncBar(false); paintPctNow();
+  if (hadMin && ALL_RECORDS.length) applyFilters(true, true, true);
 }
 function setPctOpen(open, quiet) {
   document.getElementById('pct-body').hidden = !open;
@@ -2722,11 +3240,346 @@ function setPctOpen(open, quiet) {
   g('pct-down').addEventListener('click', () => setPct(PCT - 1));
   g('pct-up').addEventListener('click', () => setPct(PCT + 1));
   document.querySelectorAll('.pct-chip').forEach(b => b.addEventListener('click', () => setPct(+b.dataset.p)));
-  g('pct-reset').addEventListener('click', () => setPct(100));
+  g('pct-reset').addEventListener('click', resetBar);
+  const mi = g('minp-num');
+  mi.addEventListener('input', () => setMinp(mi.value === '' ? 0 : mi.value, true));
+  mi.addEventListener('change', () => { mi.value = MINP > 0 ? String(MINP) : ''; });
+  mi.addEventListener('keydown', e => { if (e.key === 'Enter') mi.blur(); });
+  document.querySelectorAll('.minp-chip').forEach(b => b.addEventListener('click', () => setMinp(+b.dataset.m)));
   g('pct-toggle').addEventListener('click', () => setPctOpen(g('pct-toggle').getAttribute('aria-expanded') !== 'true'));
   let open = false; try { open = localStorage.getItem('tr_pct_open') === '1'; } catch (e) {}
   setPctOpen(open, true);
   applyPct(false, true);
+})();
+
+// --- HUNT TOOLS ------------------------------
+// Opt-in helpers for card shows (the "Hunt tools" switch in the % bar): star the cards you are hunting, check what a seller is asking
+// against market and your target %, and log what you buy. Everything is saved on this device only.
+// Profit figures use the buyer's price (r.wp), which only exists on the unlocked list.
+const starKey = r => (r.full + '|' + r.printing).toLowerCase();
+let TOOLS = false, TOOLS_PREF = false, STAR_ONLY = false, STARS = new Set(), BUYS = [], PC = null;   // TOOLS = switched on AND the full list is unlocked
+function okBuy(b) { return !!b && typeof b === 'object' && typeof b.id === 'string' && typeof b.k === 'string' && typeof b.name === 'string' && Number.isFinite(b.paid) && b.paid > 0 && Number.isInteger(b.qty) && b.qty >= 1 && Number.isFinite(b.mkt) && b.mkt > 0 && Number.isFinite(b.at); }
+(function loadHunt() {
+  try { TOOLS_PREF = localStorage.getItem('tr_tools') === '1'; STAR_ONLY = localStorage.getItem('tr_star_only') === '1'; } catch (e) {}
+  try { const a = JSON.parse(localStorage.getItem('tr_stars') || '[]'); if (Array.isArray(a)) a.forEach(k => { if (typeof k === 'string' && k) STARS.add(k); }); } catch (e) {}
+  try { const a = JSON.parse(localStorage.getItem('tr_buys') || '[]'); if (Array.isArray(a)) BUYS = a.filter(okBuy); } catch (e) {}
+})();
+function saveStars() { try { localStorage.setItem('tr_stars', JSON.stringify([...STARS].slice(-3000))); } catch (e) {} }
+function saveBuys() { try { localStorage.setItem('tr_buys', JSON.stringify(BUYS)); } catch (e) {} }
+
+// money helpers (whole cents in, text out)
+function moneyShort(c) { return c >= 10000 ? '$' + Math.round(c / 100).toLocaleString('en-US') : centsStr(c); }   // $1,234 for big amounts, $12.34 otherwise
+function signed(c) { return (c < 0 ? '−' : '+') + moneyShort(Math.abs(c)); }
+
+// profit line (unlocked only): what you make if you pay `c` cents and the buyer pays their price
+function mgOf(r, c) {
+  if (!FULL_MODE || !(r.wp > 0)) return null;
+  const w = Math.round(r.wp * 100), p = w - c;
+  return {p, pct: Math.round(p / w * 100), w};
+}
+function mgText(m) { return signed(m.p) + ' · ' + (m.pct < 0 ? '−' : '') + Math.abs(m.pct) + '%'; }
+function mgTitle(m, c) { return 'If you pay ' + centsStr(c) + ' and the buyer pays ' + centsStr(m.w) + ': ' + (m.p < 0 ? 'you lose ' : 'you make ') + centsStr(Math.abs(m.p)) + ', which is ' + Math.abs(m.pct) + '% of the buyer’s price'; }
+function mgHTML(r, c) { const m = mgOf(r, c); return m ? `<span class="p-mg${m.p < 0 ? ' neg' : ''}" title="${escAttr(mgTitle(m, c))}">${mgText(m)}</span>` : ''; }
+function paintMg(td, r, c) {      // slider moved: update the profit line in place
+  const e = td.lastElementChild, m = mgOf(r, c);
+  if (!e || !e.classList.contains('p-mg')) { if (m) td.insertAdjacentHTML('beforeend', mgHTML(r, c)); return; }
+  if (!m) { e.remove(); return; }
+  const t = mgText(m);
+  if (e.textContent !== t) { e.textContent = t; e.classList.toggle('neg', m.p < 0); e.title = mgTitle(m, c); }
+}
+function tapText(r) {             // what tapping a price tells you
+  const out = [];
+  if (r.mv) out.push(mvText(r));
+  if (PCT < 100) { const c = pctCents(r.price), m = mgOf(r, c); if (m) out.push(mgTitle(m, c)); }
+  return out.join('. ');
+}
+
+// switch + counters
+function setTools(on) {
+  TOOLS_PREF = !!on;
+  try { localStorage.setItem('tr_tools', TOOLS_PREF ? '1' : '0'); } catch (e) {}
+  syncTools();
+  if (ALL_RECORDS.length) applyFilters(true, true, true);
+}
+function syncTools() {      // the hunt tools are staff tools: they only exist while the full list is unlocked
+  const g = id => document.getElementById(id);
+  TOOLS = TOOLS_PREF && FULL_MODE;
+  if (!TOOLS) closePc(true);
+  g('tools-row').hidden = !FULL_MODE;
+  g('tools-sw').setAttribute('aria-checked', String(TOOLS_PREF));
+  g('hunt').hidden = !TOOLS;
+  g('main-table').classList.toggle('tools', TOOLS);
+  syncHunt();
+}
+function starsHere() { let n = 0; for (let i = 0; i < ALL_RECORDS.length; i++) if (STARS.has(starKey(ALL_RECORDS[i]))) n++; return n; }
+function syncHunt() {
+  if (!TOOLS) return;
+  const g = id => document.getElementById(id), t = buyTotals(todaysBuys());
+  g('hunt-starred-n').textContent = String(starsHere());
+  g('hunt-starred').setAttribute('aria-pressed', String(STAR_ONLY));
+  g('hunt-buys-n').textContent = t.n ? t.n + ' · ' + moneyShort(t.spent) : '0';
+}
+
+// today's buys
+function dayOf(ms) { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function todaysBuys() { const t = dayOf(Date.now()); return BUYS.filter(b => dayOf(b.at) === t); }
+function boughtToday() { const m = new Map(); todaysBuys().forEach(b => m.set(b.k, (m.get(b.k) || 0) + b.qty)); return m; }
+function buyTotals(list) {         // all money in whole cents
+  const t = {n: 0, spent: 0, mkt: 0, wpSum: 0, paidWith: 0, withWp: 0, without: 0};
+  list.forEach(b => {
+    const q = b.qty, paid = Math.round(b.paid * 100) * q;
+    t.n += q; t.spent += paid; t.mkt += Math.round(b.mkt * 100) * q;
+    if (b.wp > 0) { t.wpSum += Math.round(b.wp * 100) * q; t.paidWith += paid; t.withWp += q; } else t.without += q;
+  });
+  return t;
+}
+function btHTML(n) { return n ? `<span class="tl-bt"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>${n} bought today</span>` : ''; }
+function paintBought() {           // after logging or removing a buy: update the tags in place
+  if (!TOOLS) return;
+  const m = boughtToday();
+  document.querySelectorAll('#tbody tr[data-r]').forEach(tr => {
+    const r = _renderedRows[+tr.dataset.r]; if (!r) return;
+    const n = m.get(starKey(r)) || 0, cell = tr.querySelector('.td-name'), tag = cell.querySelector('.tl-bt');
+    if (!n) { if (tag) tag.remove(); return; }
+    if (!tag) cell.insertAdjacentHTML('beforeend', btHTML(n));
+    else { const s = n + ' bought today'; if (tag.lastChild.nodeValue !== s) tag.lastChild.nodeValue = s; }
+  });
+}
+
+// row buttons
+function toolBtns(r, idx) {
+  const nm = escAttr(r.name), on = STARS.has(starKey(r));
+  return `<button type="button" class="tl-btn tl-star" data-act="star" data-idx="${idx}" aria-pressed="${on}" aria-label="Star ${nm}"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>` +
+         `<button type="button" class="tl-btn tl-pc" data-act="pc" data-idx="${idx}" aria-expanded="false" aria-label="Check a seller's price for ${nm}"><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg></button>`;
+}
+function toggleStar(btn) {
+  const r = _renderedRows[+btn.dataset.idx]; if (!r) return;
+  const k = starKey(r), on = !STARS.has(k);
+  if (on) STARS.add(k); else STARS.delete(k);
+  saveStars();
+  btn.setAttribute('aria-pressed', String(on));
+  syncHunt();      // in the "starred only" view the row stays until the list is next redrawn, so a slip of the finger is easy to undo
+}
+
+// price check: what is the seller asking, as a % of market, against your target
+function parseAsk(s) {
+  s = String(s || '').replace(/[\s$]/g, '');
+  if (!s) return null;
+  if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+  else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
+  else s = s.replace(/,/g, '');
+  if (!/^\d*\.?\d*$/.test(s) || s === '.') return null;
+  const v = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(v) && v >= 0 && v < 10000000 ? v : null;
+}
+function pcHTML(r) {
+  const nm = escAttr(r.name);
+  return `<div class="pc" role="group" aria-label="Seller's price for ${nm}">` +
+    `<label class="pc-in"><span class="pc-lbl">Seller&rsquo;s price</span><span class="pc-field"><span aria-hidden="true">$</span><input class="pc-inp" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="0.00"></span></label>` +
+    `<div class="pc-res" aria-live="polite"></div>` +
+    `<div class="pc-act"><label class="pc-q"><span>Qty</span><input class="pc-qty" type="number" min="1" max="${MAX_ADD}" value="1" inputmode="numeric"></label><button type="button" class="btn btn-primary pc-buy" data-act="pc-buy" disabled>Bought it</button></div>` +
+    `<button type="button" class="icon-btn pc-x" data-act="pc-x" aria-label="Close the price check"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>` +
+    `</div>`;
+}
+function pcUpdate() {
+  if (!PC || !PC.tr.isConnected) return;
+  const r = _renderedRows[PC.idx]; if (!r) return;
+  const box = PC.tr.querySelector('.pc-res'), inp = PC.tr.querySelector('.pc-inp'), buy = PC.tr.querySelector('.pc-buy');
+  const raw = inp.value, v = parseAsk(raw);
+  buy.disabled = !(v > 0);
+  let h;
+  if (!(v > 0)) {
+    h = '<span class="pc-hint">' + (raw.trim() !== '' && v === null ? 'Enter the price as a number, like 12.50.' : 'Type what they are asking to compare it with market.') + '</span>';
+  } else {
+    const vc = Math.round(v * 100), mc = Math.round(r.price * 100), pct = vc / mc * 100;
+    const pt = (Math.abs(pct - Math.round(pct)) < 0.05 ? String(Math.round(pct)) : pct.toFixed(1)) + '%';
+    h = `<div class="pc-big">${pt}<small> of market (${centsStr(mc)})</small></div>`;
+    if (PCT < 100) {
+      const tc = pctCents(r.price), d = vc - tc;
+      h += d <= 0
+        ? `<div class="pc-v ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>${d === 0 ? 'Right at' : 'Under'} your ${PCT}% target (${centsStr(tc)})${d < 0 ? ' by ' + centsStr(-d) : ''}</span></div>`
+        : `<div class="pc-v bad"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Over your ${PCT}% target (${centsStr(tc)}) by ${centsStr(d)}</span></div>`;
+    } else h += '<div class="pc-note">Pick a % of market above to see whether it is under your target.</div>';
+    if (r.mv) h += `<div class="pc-note">Market price is ${r.mv.dir > 0 ? 'up' : 'down'} ${Math.round(Math.abs(r.mv.d) / r.mv.pv * 100)}% since the last update.</div>`;
+    const m = mgOf(r, vc);
+    if (m) h += `<div class="pc-mg">If the buyer pays ${centsStr(m.w)}: <b class="${m.p < 0 ? 'bad' : 'ok'}">${signed(m.p)}</b> (${Math.abs(m.pct)}% ${m.p < 0 ? 'loss' : 'margin'})</div>`;
+  }
+  if (box.innerHTML !== h) box.innerHTML = h;
+}
+function openPc(idx, o) {
+  o = o || {};
+  const r = _renderedRows[idx], row = document.querySelector('#tbody tr[data-r="' + idx + '"]');
+  if (!r || !row) return;
+  closePc(true);
+  const tr = document.createElement('tr'); tr.className = 'pc-row';
+  tr.innerHTML = '<td colspan="' + (FULL_MODE ? 6 : 5) + '">' + pcHTML(r) + '</td>';
+  row.after(tr); row.classList.add('has-pc');
+  const b = row.querySelector('.tl-pc'); if (b) b.setAttribute('aria-expanded', 'true');
+  PC = {k: starKey(r), idx, row, tr};
+  const inp = tr.querySelector('.pc-inp');
+  if (o.v) inp.value = o.v;
+  if (o.q) tr.querySelector('.pc-qty').value = o.q;
+  pcUpdate();
+  if (!o.noFocus) { inp.focus(); try { tr.scrollIntoView({block: 'nearest'}); } catch (e) {} }
+}
+function closePc(quiet) {
+  if (!PC) return;
+  const {row, tr} = PC; PC = null;
+  tr.remove();
+  if (row && row.isConnected) {
+    row.classList.remove('has-pc');
+    const b = row.querySelector('.tl-pc');
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (!quiet) b.focus({preventScroll: true}); }
+  }
+}
+function pcSnapshot() {           // the table is about to be redrawn: remember an open price check
+  if (!PC || !PC.tr.isConnected) return null;
+  const i = PC.tr.querySelector('.pc-inp'), q = PC.tr.querySelector('.pc-qty');
+  return {k: PC.k, v: i ? i.value : '', q: q ? q.value : '1', focus: !!i && document.activeElement === i};
+}
+function pcRestore(s) {
+  if (!s || !TOOLS) return;
+  const idx = _renderedRows.findIndex(r => starKey(r) === s.k);
+  if (idx >= 0) openPc(idx, {v: s.v, q: s.q, noFocus: !s.focus});
+}
+function pcBuy() {
+  if (!PC) return;
+  const r = _renderedRows[PC.idx], inp = PC.tr.querySelector('.pc-inp'), q = PC.tr.querySelector('.pc-qty');
+  const v = parseAsk(inp.value), qty = Math.max(1, Math.min(MAX_ADD, parseInt(q.value, 10) || 1));
+  if (!r || !(v > 0)) return;
+  BUYS.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: starKey(r), name: r.name, set: r.set, num: r.num, printing: r.printing, tcg: r.tcg, paid: v, qty, mkt: r.price, wp: r.wp > 0 ? r.wp : 0, at: Date.now()});
+  if (BUYS.length > 2000) BUYS = BUYS.slice(-2000);
+  saveBuys();
+  const nm = r.name;
+  closePc();
+  paintBought(); syncHunt();
+  toast('Logged ' + qty + ' × ' + nm + ' at ' + money(v), 'ok');
+}
+
+// buys log
+let _bxRange = 'today', _bxReturn = null, _bxTimer = 0;
+function openBuys() {
+  _bxReturn = document.getElementById('hunt-buys'); _bxRange = 'today';   // focus comes back here (Safari does not focus a button when it is tapped)
+  renderBuys();
+  document.getElementById('buys-modal').classList.add('open');
+  setTimeout(() => { const x = document.getElementById('buys-x'); if (x) x.focus(); }, 30);
+}
+function closeBuys() {
+  const m = document.getElementById('buys-modal'); if (!m.classList.contains('open')) return;
+  m.classList.remove('open'); clearTimeout(_bxTimer);
+  if (_bxReturn && _bxReturn.focus && _bxReturn.isConnected) _bxReturn.focus();
+}
+function bxList() { return (_bxRange === 'today' ? todaysBuys() : BUYS.slice()).sort((a, b) => b.at - a.at); }
+function bxSet(b) { return (b.set || '').replace(/\s*\([^)]*\)\s*$/, ''); }
+function bxRow(b) {
+  const d = new Date(b.at), t = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  const day = _bxRange === 'all' ? d.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ', ' : '';
+  const meta = [bxSet(b), b.num, b.printing && b.printing !== 'Normal' ? b.printing : '', day + t].filter(Boolean).join(' · ');
+  return `<div class="bx-row"><div><b class="bx-name">${esc(b.name)}</b><span class="bx-meta">${esc(meta)}</span></div>` +
+    `<div class="bx-nums">${b.qty} × ${money(b.paid)}<span class="bx-pct">${Math.round(b.paid / b.mkt * 100)}% of market</span></div>` +
+    `<button type="button" class="bx-rm" data-id="${escAttr(b.id)}">Remove</button></div>`;
+}
+function renderBuys() {
+  const g = id => document.getElementById(id), list = bxList(), t = buyTotals(list);
+  document.querySelectorAll('.bx-tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === _bxRange)));
+  g('buys-title').textContent = _bxRange === 'today' ? 'Today’s buys' : 'All buys';
+  const stat = (k, v, s, cls) => `<div class="bx-stat"><span class="bx-k">${k}</span><span class="bx-v${cls ? ' ' + cls : ''}">${v}</span>${s ? `<span class="bx-s">${s}</span>` : ''}</div>`;
+  let sum = '';
+  if (list.length) {
+    sum = stat('Spent', centsStr(t.spent), t.n + (t.n === 1 ? ' card' : ' cards')) +
+          stat('Market value', centsStr(t.mkt), Math.round(t.spent / t.mkt * 100) + '% of market paid');
+    if (FULL_MODE && t.withWp) {
+      const p = t.wpSum - t.paidWith;
+      sum += stat('Expected return', centsStr(t.wpSum), t.without ? t.without + ' logged while locked, not counted' : 'at the buyer’s prices') +
+             stat('Profit', signed(p), Math.round(p / t.wpSum * 100) + '% margin', p < 0 ? 'bad' : 'ok');
+    }
+  }
+  g('bx-sum').innerHTML = sum;
+  g('bx-list').innerHTML = list.length ? list.map(bxRow).join('') : `<div class="bx-empty">${_bxRange === 'today' ? 'Nothing logged today. Tap the $ on a card, type the seller’s price, then tap &ldquo;Bought it&rdquo;.' : 'No buys logged yet.'}</div>`;
+  ['bx-copy', 'bx-csv', 'bx-clear'].forEach(id => { g(id).disabled = !list.length; });
+  const c = g('bx-clear'); c.classList.remove('armed'); c.textContent = _bxRange === 'today' ? 'Clear today' : 'Clear all';
+}
+function buysText(list) {
+  return list.slice().sort((a, b) => a.at - b.at).map(b => [b.qty + 'x ' + b.name, [bxSet(b), b.num].filter(Boolean).join(' '), b.printing && b.printing !== 'Normal' ? b.printing : '', 'paid ' + money(b.paid) + ' each (' + Math.round(b.paid / b.mkt * 100) + '% of market)'].filter(Boolean).join(' | ')).join('\n');
+}
+function buysCSV(list) {
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"', p2 = n => (n < 10 ? '0' : '') + n;
+  const safe = s => { s = String(s || ''); return q(/^[=+\-@]/.test(s) ? "'" + s : s); };   // a name starting with = + - @ must not run as a formula in a spreadsheet
+  const head = ['Date', 'Time', 'Card', 'Set', 'Number', 'Printing', 'Qty', 'Paid each', 'Paid total', 'Market each', '% of market'];
+  if (FULL_MODE) head.push('Buyer price each', 'Profit total');
+  const rows = list.slice().sort((a, b) => a.at - b.at).map(b => {
+    const d = new Date(b.at);
+    const cells = [d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), p2(d.getHours()) + ':' + p2(d.getMinutes()), safe(b.name), safe(bxSet(b)), safe(b.num), safe(b.printing), String(b.qty), b.paid.toFixed(2), (b.paid * b.qty).toFixed(2), b.mkt.toFixed(2), String(Math.round(b.paid / b.mkt * 100))];
+    if (FULL_MODE) cells.push(b.wp > 0 ? b.wp.toFixed(2) : '', b.wp > 0 ? ((b.wp - b.paid) * b.qty).toFixed(2) : '');
+    return cells.join(',');
+  });
+  return [head.map(q).join(',')].concat(rows).join('\r\n');
+}
+function bxCopy() {
+  const txt = buysText(bxList()); if (!txt) return;
+  const done = () => toast('Copied the list', 'ok');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done)); else fallbackCopy(txt, done);
+}
+function bxDownload() {
+  const list = bxList(); if (!list.length) return;
+  const d = new Date(), p2 = n => (n < 10 ? '0' : '') + n, name = _bxRange === 'today' ? 'buys_' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '.csv' : 'buys_all.csv';
+  try {
+    const blob = new Blob([String.fromCharCode(0xFEFF) + buysCSV(list)], {type: 'text/csv;charset=utf-8'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Saved ' + name, 'ok');
+  } catch (e) { toast('Could not save the file here. Use Copy list instead.', 'info'); }
+}
+
+(function initHunt() {
+  const g = id => document.getElementById(id), tb = g('tbody');
+  g('tools-sw').addEventListener('click', () => setTools(!TOOLS_PREF));
+  g('hunt-starred').addEventListener('click', () => {
+    STAR_ONLY = !STAR_ONLY;
+    try { localStorage.setItem('tr_star_only', STAR_ONLY ? '1' : '0'); } catch (e) {}
+    syncHunt(); if (ALL_RECORDS.length) applyFilters(true, true, true);
+  });
+  g('hunt-buys').addEventListener('click', openBuys);
+  tb.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-act]'); if (!b || !tb.contains(b)) return;
+    const act = b.getAttribute('data-act');
+    if (act === 'star') toggleStar(b);
+    else if (act === 'pc') { const i = +b.dataset.idx; if (PC && PC.idx === i) closePc(); else openPc(i); }
+    else if (act === 'pc-buy') pcBuy();
+    else if (act === 'pc-x') closePc();
+  });
+  tb.addEventListener('input', e => { if (PC && e.target.classList && e.target.classList.contains('pc-inp')) pcUpdate(); });
+  tb.addEventListener('keydown', e => {
+    if (!PC || !PC.tr.contains(e.target)) return;
+    if (e.key === 'Escape') { e.stopPropagation(); closePc(); }
+    else if (e.key === 'Enter' && e.target.classList.contains('pc-inp')) { e.preventDefault(); e.target.blur(); }
+  });
+  document.querySelectorAll('.bx-tab').forEach(b => b.addEventListener('click', () => { _bxRange = b.dataset.r; renderBuys(); }));
+  g('bx-list').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.bx-rm'); if (!b) return;
+    if (b.classList.contains('armed')) {
+      BUYS = BUYS.filter(x => x.id !== b.dataset.id); saveBuys();
+      renderBuys(); syncHunt(); paintBought(); toast('Removed', 'info');
+      return;
+    }
+    document.querySelectorAll('.bx-rm.armed').forEach(x => { x.classList.remove('armed'); x.textContent = 'Remove'; });
+    b.classList.add('armed'); b.textContent = 'Tap again to remove';
+    clearTimeout(_bxTimer); _bxTimer = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Remove'; }, 3000);
+  });
+  g('bx-clear').addEventListener('click', () => {
+    const c = g('bx-clear');
+    if (c.classList.contains('armed')) {
+      const gone = new Set(bxList().map(x => x.id)); BUYS = BUYS.filter(x => !gone.has(x.id)); saveBuys();
+      renderBuys(); syncHunt(); paintBought(); toast('Cleared', 'info');
+      return;
+    }
+    c.classList.add('armed'); c.textContent = 'Tap again to clear';
+    clearTimeout(_bxTimer); _bxTimer = setTimeout(() => { c.classList.remove('armed'); c.textContent = _bxRange === 'today' ? 'Clear today' : 'Clear all'; }, 3000);
+  });
+  g('bx-copy').addEventListener('click', bxCopy);
+  g('bx-csv').addEventListener('click', bxDownload);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && g('buys-modal').classList.contains('open')) closeBuys(); });
+  syncTools();
 })();
 
 // --- CART ------------------------------------
@@ -3063,7 +3916,7 @@ function applySlabCfg(r) {
 }
 async function loadRates() {
   try {
-    const res = await fetch('rates.csv?v=' + Date.now());
+    const res = await fetch('rates.csv?v=' + Date.now(), {cache: 'no-store'});
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = parseCSV(await res.text());
     const byCo = {};
@@ -3275,7 +4128,7 @@ async function loadOffer() {
     const timer = setTimeout(() => ctl.abort(), 4000);
     let text;
     try {
-      const res = await fetch('offer.csv?v=' + now, {signal: ctl.signal});
+      const res = await fetch('offer.csv?v=' + now, {signal: ctl.signal, cache: 'no-store'});
       if (!res.ok) throw new Error('HTTP ' + res.status);
       text = await res.text();
     } finally { clearTimeout(timer); }
@@ -3334,20 +4187,21 @@ document.addEventListener('keydown', e => {
 
 // --- WHAT CHANGED (Pokemon): compare buylist.csv with buylist_prev.csv ---
 const CH_KEY = r => (r.full + '|' + r.printing).toLowerCase();
-let _changes = null, _chTab = 'added';
+let _changes = null, _chTab = 'added', _chShown = {added: [], removed: []};
 const CH_PUBLIC = r => r.tcg !== 'pokemon' || (r.price >= 3 && !(r.price < 20 && r.qty <= 3));   // compare like with like, even when the full list is unlocked
-async function loadChanges(cur) {
+async function loadChanges(cur, keep) {
   cur = cur.filter(CH_PUBLIC);
   const btn = document.getElementById('btn-changes');
   _changes = null;
   btn.hidden = true;
   const pn = document.getElementById('panel-changes');
+  const wasOpen = !!keep && pn.classList.contains('open');   // a refresh in place keeps the panel open
   pn.classList.remove('open'); btn.classList.remove('active');
-  if (selectedTCG !== 'pokemon') return;
   try {
-    const res = await fetch('buylist_prev.csv?v=' + Date.now());
-    if (!res.ok) return;
-    const prev = parseCSV(await res.text()).map(recFromRow).filter(r => r && r.tcg === 'pokemon' && CH_PUBLIC(r));
+    const prevRows = parseCSV(await fetchFresh('buylist_prev.csv'));
+    setPrevRows(prevRows);                                    // arrows: any game
+    if (selectedTCG !== 'pokemon') return;                    // the changes panel is Pokemon only
+    const prev = prevRows.map(recFromRow).filter(r => r && r.tcg === 'pokemon' && CH_PUBLIC(r));
     if (!prev.length || selectedTCG !== 'pokemon') return;
     const pk = new Map(prev.map(r => [CH_KEY(r), r])), ck = new Map(cur.map(r => [CH_KEY(r), r]));
     const added = cur.filter(r => !pk.has(CH_KEY(r))).sort((x, y) => y.price - x.price);
@@ -3358,6 +4212,7 @@ async function loadChanges(cur) {
     document.getElementById('btn-changes-n').textContent = '+' + added.length + ' / \u2212' + removed.length;
     btn.hidden = false;
     chTab(added.length || !removed.length ? 'added' : 'removed');
+    if (wasOpen) { pn.classList.add('open'); btn.classList.add('active'); }
   } catch (e) { /* no previous list: the button just stays hidden */ }
 }
 function chTab(t) {
@@ -3366,7 +4221,14 @@ function chTab(t) {
     const b = document.getElementById('ch-tab-' + k), on = k === t;
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
   });
-  const list = _changes ? _changes[t] : [];
+  const keepP = r => !(MINP > 0) || r.price >= MINP;      // the same minimum price as the list
+  _chShown = _changes ? {added: _changes.added.filter(keepP), removed: _changes.removed.filter(keepP)} : {added: [], removed: []};
+  if (_changes) {
+    document.getElementById('ch-add-n').textContent = _chShown.added.length;
+    document.getElementById('ch-rem-n').textContent = _chShown.removed.length;
+    document.getElementById('btn-changes-n').textContent = '+' + _chShown.added.length + ' / \u2212' + _chShown.removed.length;
+  }
+  const list = _chShown[t];
   const el = document.getElementById('ch-list');
   const mark = t === 'added' ? '+' : '\u2212';
   el.innerHTML = list.length ? list.map((r, i) => `<li class="ch-item ch-${t}">
@@ -3379,7 +4241,7 @@ function chTab(t) {
 }
 function chRefresh() { if (_changes && document.getElementById('ch-list')) chTab(_chTab); }
 function chFind(i) {
-  const r = _changes.added[i]; if (!r) return;
+  const r = _chShown.added[i]; if (!r) return;
   document.getElementById('search').value = r.name;
   togglePanel('changes');
   applyFilters();
