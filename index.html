@@ -1437,6 +1437,8 @@ html.lb-open{overflow:hidden}
 @media (max-width:560px){.fresh-note{flex-wrap:wrap}.fresh-note>span{flex:1 1 calc(100% - 32px)}.fresh-note .full-lock{margin-left:30px}}
 .full-note[hidden]{display:none}
 .full-note>span{flex:1;min-width:0}
+.full-warn{display:block;margin-top:4px;color:var(--danger);font-weight:600}
+.full-warn[hidden]{display:none}
 .full-lock{height:32px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font-weight:600;font-size:12.5px}
 .full-lock:hover{border-color:var(--yellow);color:var(--yellow)}
 .unlock-modal{max-width:380px}
@@ -2062,7 +2064,7 @@ html.lb-open{overflow:hidden}
       </div>
     </section>
 
-    <div class="notice full-note" id="full-note" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Full buylist unlocked.</b> Showing quantities, and every Pok&eacute;mon card we buy from $0.75 up.</span><button type="button" class="full-lock" onclick="lockFull()">Lock</button></div>
+    <div class="notice full-note" id="full-note" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Full buylist unlocked.</b> Showing quantities, and every card we buy, whatever its price.<b class="full-warn" id="full-warn" hidden></b></span><button type="button" class="full-lock" onclick="lockFull()">Lock</button></div>
 
     <div class="set-chip" id="set-chip" role="status" hidden>
       <span class="set-chip-dot" aria-hidden="true"></span>
@@ -2283,17 +2285,32 @@ html.lb-open{overflow:hidden}
 // --- CSV PARSER ---
 // Reads the file in one pass, so a quoted cell can hold commas, "" quote marks and even line breaks without breaking its row.
 // If a quote is never closed the file is read line by line instead (the old way), so one stray quote cannot swallow the rest of the list.
-function csvRows(recs) {
-  const headers = recs.length ? recs[0].map(h => h.trim()) : [];
+// Column names of a buy list file. This site's own (Name, Market Price, Wanted Qty, ...) and the buy list's export (name, market_price, quantity_needed, ...) both work.
+// A pay column (we_pay / We Pay) is dropped here, while the file is read, so nothing on the site can show it or use it.
+// Only buy list files are read this way (parseList); rates.csv and offer.csv keep their own column names exactly as written.
+const HEAD_ALIAS = {name: 'Name', printing: 'Printing', category: 'Category', language: 'Language', quantityneeded: 'Wanted Qty', wantedqty: 'Wanted Qty', maxqty: 'Wanted Qty', marketprice: 'Market Price', marketpricesubjecttochange: 'Market Price', image: 'Image', imageurl: 'Image', imagelink: 'Image', tcgplayerid: 'TCGplayer ID'};
+function headKey(h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function csvRows(recs, listFile) {
+  const raw = recs.length ? recs[0].map(h => h.trim()) : [];
+  const keys = !listFile ? raw : raw.map(t => {
+    const k = headKey(t);
+    return k === 'wepay' ? null : Object.prototype.hasOwnProperty.call(HEAD_ALIAS, k) ? HEAD_ALIAS[k] : t;
+  });
   const rows = recs.slice(1).map(vals => {
     const row = {};
-    headers.forEach((h, i) => row[h] = (vals[i] || '').trim());
+    keys.forEach((k, i) => {
+      if (k === null) return;
+      const v = (vals[i] || '').trim();
+      if (!listFile || !Object.prototype.hasOwnProperty.call(row, k) || (!row[k] && v)) row[k] = v;
+    });
     return row;
   }).filter(r => Object.values(r).some(v => v));
-  rows.headers = headers;
+  rows.headers = keys.filter(k => k !== null);
+  rows.payCols = raw.filter((t, i) => keys[i] === null);      // the pay column's own heading, if the file has one
+  rows.hadPayCol = rows.payCols.length > 0;
   return rows;
 }
-function parseCSV(text) {
+function parseCSV(text, listFile) {
   text = String(text == null ? '' : text);
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
   const recs = []; let row = [], cur = '', inQ = false, atStart = true;
@@ -2309,13 +2326,14 @@ function parseCSV(text) {
       row.push(cur); recs.push(row); row = []; cur = ''; atStart = true;
     } else { cur += ch; atStart = false; }
   }
-  if (inQ) return parseCSVByLine(text);
+  if (inQ) return parseCSVByLine(text, listFile);
   if (cur !== '' || row.length) { row.push(cur); recs.push(row); }
-  return csvRows(recs.filter(r => r.some(v => v.trim() !== '')));
+  return csvRows(recs.filter(r => r.some(v => v.trim() !== '')), listFile);
 }
-function parseCSVByLine(text) {
-  return csvRows(text.split(/\r?\n/).filter(l => l.trim()).map(parseCSVLine));
+function parseCSVByLine(text, listFile) {
+  return csvRows(text.split(/\r?\n/).filter(l => l.trim()).map(parseCSVLine), listFile);
 }
+function parseList(text) { return parseCSV(text, true); }      // a buy list file (buylist.csv, buylist_prev.csv)
 
 function parseCSVLine(line) {
   const result = []; let cur = '', inQ = false;
@@ -2572,13 +2590,13 @@ async function fetchFresh(path, ms) {
 }
 function savedGet(k) { try { const j = JSON.parse(localStorage.getItem('tr_saved_' + k) || 'null'); return j && typeof j.text === 'string' && j.text ? j : null; } catch (_) { return null; } }
 function savedPut(k, text) { try { localStorage.setItem('tr_saved_' + k, JSON.stringify({text, at: Date.now()})); } catch (_) {} }
+try { localStorage.removeItem('tr_saved_full'); localStorage.removeItem('tr_upd_buylist_full.enc'); } catch (_) {}   // the encrypted full list no longer exists: clear what older versions saved on this device
 function sigOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return s.length + ':' + (h >>> 0).toString(36); }
 // a real buylist file has these columns; a Wi-Fi sign-in page or an error page does not
 function looksLikeBuylist(rows) {
   const h = (rows && rows.headers) || [];
   return h.indexOf('Name') !== -1 && (h.indexOf('Market Price') !== -1 || h.indexOf('Market Price (subject to change)') !== -1);
 }
-function fullShape(j) { return !!j && typeof j.salt === 'string' && typeof j.iv === 'string' && typeof j.ct === 'string' && j.it > 0; }
 
 // when was this file last uploaded? GitHub knows (the date of its last commit). The answer is remembered together with the content it belongs to,
 // so the same file never needs asking twice and a rate-limited lookup can still show a date it learned earlier.
@@ -2671,28 +2689,37 @@ document.getElementById('fresh-btn').addEventListener('click', () => recheck('ma
 document.addEventListener('focusout', () => { if (FRESH.deferred) setTimeout(() => { if (FRESH.deferred && !tableBusy()) recheck('timer'); }, 400); });
 
 // --- LOAD CSV --------------------------------
-const TCG_MAP = {'Pok\u00e9mon':'pokemon','One Piece':'onepiece','Lorcana':'lorcana','Magic: The Gathering':'riftbound','Other':'riftbound'};
+// Which game tile a card belongs to. The old category names (Pokémon, Magic: The Gathering, Other, ...) and the export's (POKEMON, MTG, ONE PIECE, OTHER, ...) both work.
+// Games that have no tile here (Yu-Gi-Oh!, sports) are left out.
+const TCG_KEYS = {pokemon: 'pokemon', onepiece: 'onepiece', lorcana: 'lorcana', mtg: 'riftbound', magic: 'riftbound', magicthegathering: 'riftbound', riftbound: 'riftbound', other: 'riftbound'};
+function tcgOf(cat) {
+  const k = String(cat || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return Object.prototype.hasOwnProperty.call(TCG_KEYS, k) ? TCG_KEYS[k] : '';
+}
+// The public list: every game from $3.00 up. Cheap cards (under $20) with only a few wanted (3 or fewer) stay off it too.
+const PUBLIC_MIN = 3.0;
+function publicOk(price, qty) { return price >= PUBLIC_MIN && !(price < 20.0 && qty <= 3); }
 
 // A game tile is crossed out when the buylist for that game totals less than this (market value x wanted qty).
 const TILE_MIN_TOTAL = 5000;
 const UNAVAILABLE_TCG = {};
 async function markTileAvailability() {
   try {
-    const rows = parseCSV(await fetchFresh('buylist.csv'));  // can't reach it: leave every tile as it is
+    const rows = parseList(await fetchFresh('buylist.csv'));  // can't reach it: leave every tile as it is
     if (!looksLikeBuylist(rows)) return;                     // not our file (a Wi-Fi sign-in page, say): leave every tile as it is
     const totals = {pokemon:0, onepiece:0, lorcana:0, riftbound:0};
     let seen = 0;
     rows.forEach(row => {
-      const tcg = TCG_MAP[row['Category'] || ''];
+      const tcg = tcgOf(row['Category'] || '');
       const price = cleanPrice(row['Market Price'] || row['Market Price (subject to change)'] || '');
       const qty = parseInt(row['Wanted Qty'] || row['Max Qty'] || '0') || 0;
-      if (!row['Name'] || !tcg || price < (tcg === 'pokemon' ? 3.0 : 1.0) || (price < 20.0 && qty <= 3)) return;
+      if (!row['Name'] || !tcg || !(price > 0) || (!FULL_MODE && !publicOk(price, qty))) return;      // unlocked: every card in the file counts
       totals[tcg] += price * qty; seen++;
     });
     if (!seen) return;                                      // empty/odd file: leave every tile as it is
     document.querySelectorAll('.tcg-btn[data-tcg]').forEach(btn => {
       const t = btn.dataset.tcg, tag = btn.querySelector('.tcg-tag');
-      if (totals[t] >= TILE_MIN_TOTAL) {                    // enough on the list: open (and re-opened if it was crossed out earlier)
+      if (FULL_MODE ? totals[t] > 0 : totals[t] >= TILE_MIN_TOTAL) {                    // enough on the list: open (and re-opened if it was crossed out earlier)
         if (btn.classList.contains('off')) {
           btn.classList.remove('off'); btn.removeAttribute('aria-disabled'); delete UNAVAILABLE_TCG[t];
           if (btn.dataset.lbl) btn.setAttribute('aria-label', btn.dataset.lbl); else btn.removeAttribute('aria-label');
@@ -2717,32 +2744,26 @@ async function markTileAvailability() {
 }
 markTileAvailability();
 
-// --- FULL ACCESS: password unlocks buylist_full.enc (the complete Pokemon list, $0.75+) ---
-let FULL_MODE = false, FULL_TEXT = null, FULL_RAW = '', FULL_PW = null;
-// Fetches the encrypted list (fresh from the server; the copy saved on this device only if the server cannot be reached) and decrypts it.
-// Resolves {text, raw, saved, at}. Rejects with .code = 'wrong' (bad password) | 'missing' (no such file) | 'offline' (no server and nothing saved).
-async function decryptFull(pw) {
-  let raw = '', saved = false, at = Date.now(), j = null;
-  try {
-    raw = await fetchFresh('buylist_full.enc');
-    try { j = JSON.parse(raw); } catch (_) { j = null; }
-    if (!fullShape(j)) { const e = new Error('not the full list'); e.notList = true; throw e; }
-  } catch (e) {
-    if (e && e.status === 404) { const m = new Error('missing'); m.code = 'missing'; throw m; }
-    const sv = savedGet('full');
-    try { j = sv ? JSON.parse(sv.text) : null; } catch (_) { j = null; }
-    if (!sv || !fullShape(j)) { const code = e && e.notList ? 'missing' : 'offline', m = new Error(code); m.code = code; throw m; }
-    raw = sv.text; saved = true; at = sv.at;
-  }
-  if (raw === FULL_RAW && FULL_TEXT != null) return {text: FULL_TEXT, raw, saved, at};   // same file as last time: no need to decrypt it again
+// --- FULL ACCESS: the password switches this page from the public list to the whole list (every price, quantities, staff tools) ---
+// Everybody downloads the same list file. The lock only decides what this page shows, so the password is checked here, against a stored check value (the password itself is not in this file).
+const STAFF_CHECK = {it: 310000, salt: 'gXMz3uKiXq9XqKLp06ozRg==', hash: '6pJ7eOGFowXVLEgQ2fJivqR0a4vUh62KKiHx87xZby4='};
+let FULL_MODE = false;
+async function staffOk(pw) {
   const u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: u(j.salt), iterations: j.it, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-  let text;
-  try { text = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u(j.iv)}, key, u(j.ct))); }
-  catch (_) { const e = new Error('wrong'); e.code = 'wrong'; throw e; }
-  if (!saved) savedPut('full', raw);
-  return {text, raw, saved, at};
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const got = new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', salt: u(STAFF_CHECK.salt), iterations: STAFF_CHECK.it, hash: 'SHA-256'}, base, 256));
+  const want = u(STAFF_CHECK.hash);
+  let diff = got.length ^ want.length;
+  for (let i = 0; i < got.length && i < want.length; i++) diff |= got[i] ^ want[i];
+  return diff === 0;
+}
+// list files on the site that still carry the buyer's pay column (file name -> that column's heading): this page ignores it, but anyone can open the file
+const PAYCOL = new Map();
+function syncPayWarn() {
+  const w = document.getElementById('full-warn'); if (!w) return;
+  const f = [...PAYCOL.keys()];
+  w.hidden = !(FULL_MODE && f.length);
+  if (!w.hidden) w.textContent = f.map(k => k + ' still has the “' + PAYCOL.get(k) + '” column').join(', and ') + '. Anyone can open that file, so upload the cleaned copy instead.';
 }
 function updateFullUI() {
   const note = document.getElementById('full-note'), lk = document.getElementById('staff-lock');
@@ -2751,6 +2772,8 @@ function updateFullUI() {
   syncQtyUI();
   syncBar(true);
   syncTools();
+  syncPayWarn();
+  markTileAvailability();      // staff can open any game the file has cards for; the public cannot open one that is nearly empty
 }
 // Quantities are only for the unlocked view. On the public list nothing about them is on the page: no column, legend or sort option.
 function syncQtyUI() {
@@ -2782,20 +2805,21 @@ async function submitUnlock(ev) {
   ev.preventDefault();
   const pw = document.getElementById('unlock-pw').value, err = document.getElementById('unlock-err'), btn = document.getElementById('unlock-go');
   if (!pw) { err.textContent = 'Enter the password.'; return; }
-  btn.disabled = true; btn.textContent = 'Checking\u2026'; err.textContent = '';
-  try {
-    const r = await decryptFull(pw);
-    FULL_TEXT = r.text; FULL_RAW = r.raw; FULL_PW = pw; FULL_MODE = true;
-    try { sessionStorage.setItem('tr_full', pw); } catch (_) {}
-    closeUnlock(); updateFullUI(); toast('Full buylist unlocked', 'ok'); loadBuylist({fullInfo: r});
-  } catch (e) {
-    err.textContent = e.code === 'wrong' ? 'Wrong password.' : e.code === 'missing' ? 'The full list has not been uploaded yet.' : e.code === 'offline' ? 'Could not reach the server. Check your signal and try again.' : 'Could not unlock. Try again.';
+  btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
+  let ok = false, broke = false;
+  try { ok = await staffOk(pw); } catch (_) { broke = true; }
+  if (ok) {
+    FULL_MODE = true;
+    try { sessionStorage.setItem('tr_full', STAFF_CHECK.hash); } catch (_) {}
+    closeUnlock(); updateFullUI(); toast('Full buylist unlocked', 'ok'); loadBuylist();
+  } else {
+    err.textContent = broke ? 'Could not unlock. Try again.' : 'Wrong password.';
     document.getElementById('unlock-pw').select();
   }
   btn.disabled = false; btn.textContent = 'Unlock';
 }
 function lockFull() {
-  FULL_MODE = false; FULL_TEXT = null; FULL_RAW = ''; FULL_PW = null;
+  FULL_MODE = false;
   try { sessionStorage.removeItem('tr_full'); } catch (_) {}
   updateFullUI(); toast('Full buylist locked'); loadBuylist();
 }
@@ -2806,17 +2830,13 @@ function recFromRow(row) {
   const name  = row['Name'] || '';
   const price = cleanPrice(row['Market Price'] || row['Market Price (subject to change)'] || '');
   const qty   = parseInt(row['Wanted Qty'] || row['Max Qty'] || '0') || 0;
-  const tcg   = TCG_MAP[row['Category'] || ''];
-  if (!name || !tcg) return null;
-  if (FULL_MODE) {
-    // unlocked: market price is the only rule (Pokemon $0.75 and up, other games $1 and up). Quantity never removes a card.
-    if (price < (tcg === 'pokemon' ? 0.75 : 1.0)) return null;
-  } else {
-    if (price < (tcg === 'pokemon' ? 3.0 : 1.0)) return null;   // public: Pokemon $3+, other games $1+
-    if (price < 20.0 && qty <= 3) return null;                   // public: cheap cards with a small quantity stay off the list
-  }
+  const tcg   = tcgOf(row['Category'] || '');
+  if (!name || !tcg || !(price > 0)) return null;
+  // unlocked: every card in the file, whatever its price or quantity. Public: only what publicOk allows.
+  if (!FULL_MODE && !publicOk(price, qty)) return null;
   const { cardName, cardNum, setName } = parseName(name);
-  const img = safeCardImg(row['Image'] || row['Image URL'] || row['Image Link'] || row['Image Url'] || '');
+  let img = safeCardImg(row['Image'] || row['Image URL'] || row['Image Link'] || row['Image Url'] || '');
+  if (!img && /^\d{4,9}$/.test(row['TCGplayer ID'] || '')) img = 'https://product-images.tcgplayer.com/' + row['TCGplayer ID'] + '.jpg';   // no usable picture link: use the card's own picture, by its id
   return { name: cardName, num: cardNum, set: setName, qty, price, tcg, full: name, img, printing: row['Printing'] || '' };
 }
 
@@ -2845,47 +2865,33 @@ async function loadBuylist(opts) {
   FRESH.checking = true; FRESH.manual = !!opts.manual; FRESH.lastTry = Date.now(); syncRefreshBtn();
   try {
     // unlocked earlier in this browser tab? stay unlocked after a refresh
-    let fullInfo = opts.fullInfo || null;
+    let lockedNow = false;
     if (!FULL_MODE) {
-      let pw = null; try { pw = sessionStorage.getItem('tr_full'); } catch (_) {}
-      if (pw) {
-        try { fullInfo = await decryptFull(pw); FULL_TEXT = fullInfo.text; FULL_RAW = fullInfo.raw; FULL_PW = pw; FULL_MODE = true; updateFullUI(); }
-        catch (e) { fullInfo = null; if (e && e.code === 'wrong') { try { sessionStorage.removeItem('tr_full'); } catch (_) {} } }
+      let tok = null; try { tok = sessionStorage.getItem('tr_full'); } catch (_) {}
+      if (tok) {
+        let ok = tok === STAFF_CHECK.hash;
+        if (!ok) { try { ok = await staffOk(tok); } catch (_) { ok = false; } }      // a password saved by an older version of this page
+        if (ok) { FULL_MODE = true; try { sessionStorage.setItem('tr_full', STAFF_CHECK.hash); } catch (_) {} updateFullUI(); }
+        else { try { sessionStorage.removeItem('tr_full'); } catch (_) {} lockedNow = true; }      // the staff password was changed after this tab unlocked
       }
       if (my !== _loadSeq) return;
     }
 
     // 1) the list text: from the server, or (only if the server cannot be reached) the copy saved on this device
-    let text = '', rows = null, src = 'net', at = Date.now(), sig = '', path = 'buylist.csv', lockedNow = false;
-    if (FULL_MODE) {
-      path = 'buylist_full.enc';
-      if (!fullInfo) {
-        try { fullInfo = await decryptFull(FULL_PW); FULL_TEXT = fullInfo.text; FULL_RAW = fullInfo.raw; }
-        catch (e) {
-          if (e && e.code === 'wrong') {          // the staff password was changed after this tab unlocked
-            FULL_MODE = false; FULL_TEXT = null; FULL_PW = null; FULL_RAW = '';
-            try { sessionStorage.removeItem('tr_full'); } catch (_) {}
-            updateFullUI(); lockedNow = true; path = 'buylist.csv';
-          } else fullInfo = {text: FULL_TEXT, raw: FULL_RAW, saved: true, at: FRESH.fetchedAt || at, kept: true};   // no signal and nothing saved: keep what this tab already has
-        }
-      }
-      if (FULL_MODE) { text = FULL_TEXT; sig = sigOf(FULL_RAW); src = fullInfo.kept ? 'kept' : fullInfo.saved ? 'saved' : 'net'; at = fullInfo.at; }
-      if (my !== _loadSeq) return;
+    let text = '', rows = null, src = 'net', at = Date.now(), sig = '';
+    const path = 'buylist.csv';
+    try {
+      const t = await fetchFresh(path), r = parseList(t);
+      if (!looksLikeBuylist(r)) throw new Error('That is not the buylist file');
+      text = t; rows = r; src = 'net'; at = Date.now();
+      if (r.length) savedPut('pub', t);
+    } catch (e) {
+      const sv = savedGet('pub'), r = sv ? parseList(sv.text) : null;
+      if (!r || !looksLikeBuylist(r)) throw e;
+      text = sv.text; rows = r; src = 'saved'; at = sv.at;
     }
-    if (!FULL_MODE) {
-      try {
-        const t = await fetchFresh('buylist.csv'), r = parseCSV(t);
-        if (!looksLikeBuylist(r)) throw new Error('That is not the buylist file');
-        text = t; rows = r; src = 'net'; at = Date.now();
-        if (r.length) savedPut('pub', t);
-      } catch (e) {
-        const sv = savedGet('pub'), r = sv ? parseCSV(sv.text) : null;
-        if (!r || !looksLikeBuylist(r)) throw e;
-        text = sv.text; rows = r; src = 'saved'; at = sv.at;
-      }
-      sig = sigOf(text);
-      if (my !== _loadSeq) return;
-    }
+    sig = sigOf(text);
+    if (my !== _loadSeq) return;
 
     // refreshing and nothing new on the server: leave the list exactly as it is
     if (keep && sig === FRESH.sig && path === FRESH.path) {
@@ -2896,9 +2902,12 @@ async function loadBuylist(opts) {
       return;
     }
 
+    if (rows.hadPayCol) PAYCOL.set(path, rows.payCols[0]); else PAYCOL.delete(path);
+    syncPayWarn();
+
     // 2) records by game
     _allRecordsByTCG = {};
-    (rows || parseCSV(text)).forEach(row => {
+    (rows || parseList(text)).forEach(row => {
       const rec = recFromRow(row);
       if (!rec) return;
       if (!_allRecordsByTCG[rec.tcg]) _allRecordsByTCG[rec.tcg] = [];
@@ -4234,7 +4243,7 @@ document.addEventListener('keydown', e => {
 // --- WHAT CHANGED (Pokemon): compare buylist.csv with buylist_prev.csv ---
 const CH_KEY = r => (r.full + '|' + r.printing).toLowerCase();
 let _changes = null, _chTab = 'added', _chShown = {added: [], removed: []};
-const CH_PUBLIC = r => r.tcg !== 'pokemon' || (r.price >= 3 && !(r.price < 20 && r.qty <= 3));   // compare like with like, even when the full list is unlocked
+const CH_PUBLIC = r => publicOk(r.price, r.qty);   // compare like with like, even when the full list is unlocked
 async function loadChanges(cur, keep) {
   cur = cur.filter(CH_PUBLIC);
   const btn = document.getElementById('btn-changes');
@@ -4244,7 +4253,9 @@ async function loadChanges(cur, keep) {
   const wasOpen = !!keep && pn.classList.contains('open');   // a refresh in place keeps the panel open
   pn.classList.remove('open'); btn.classList.remove('active');
   try {
-    const prevRows = parseCSV(await fetchFresh('buylist_prev.csv'));
+    const prevRows = parseList(await fetchFresh('buylist_prev.csv'));
+    if (prevRows.hadPayCol) PAYCOL.set('buylist_prev.csv', prevRows.payCols[0]); else PAYCOL.delete('buylist_prev.csv');
+    syncPayWarn();
     setPrevRows(prevRows);                                    // arrows: any game
     if (selectedTCG !== 'pokemon') return;                    // the changes panel is Pokemon only
     const prev = prevRows.map(recFromRow).filter(r => r && r.tcg === 'pokemon' && CH_PUBLIC(r));
